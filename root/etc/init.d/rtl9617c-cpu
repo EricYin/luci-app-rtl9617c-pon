@@ -68,6 +68,13 @@ apply() {
 
 	printf '%s\n' "$governor" > "$POLICY/scaling_governor" || return 1
 
+	# Dampen rapid CPLL transitions under dynamic governors.
+	if [ "$governor" = "schedutil" ]; then
+		for rl in "$POLICY/schedutil/rate_limit_us" /sys/devices/system/cpu/cpufreq/schedutil/rate_limit_us; do
+			[ -w "$rl" ] && printf '100000\n' > "$rl" 2>/dev/null
+		done
+	fi
+
 	[ -n "$min_freq" ] || min_freq="$hw_min"
 	[ -n "$max_freq" ] || max_freq="$hw_max"
 	if [ -n "$min_freq" ] && [ -n "$max_freq" ] && [ "$min_freq" -gt "$max_freq" ]; then
