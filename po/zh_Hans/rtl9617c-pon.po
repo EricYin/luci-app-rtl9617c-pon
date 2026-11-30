@@ -1937,20 +1937,11 @@ msgstr "无线光猫一体机"
 msgid "Wired ONU"
 msgstr "有线光猫"
 
-msgid "Unknown"
-msgstr "未知"
-
-msgid "Multicast"
-msgstr "组播"
-
 msgid "Direct-RX"
 msgstr "Direct-RX 直通"
 
 msgid "Idle"
 msgstr "空闲"
-
-msgid "Running"
-msgstr "运行中"
 
 msgid "Enabled · WFO"
 msgstr "已启用 · 无线卸载"
@@ -2047,6 +2038,9 @@ msgstr "机型与 PE 协同"
 
 msgid "Wireless Model · Dual-PE WFO Active (PE0 %s / PE1 %s)"
 msgstr "无线机型 · 双 PE 无线卸载运行中 (PE0 %s / PE1 %s)"
+
+msgid "Wireless Model · WFO Off · PE Intervening (%s · PE0 %s / PE1 %s)"
+msgstr "无线机型 · WFO 已停用 · PE 已介入 (%s · PE0 %s / PE1 %s)"
 
 msgid "Wireless Model (%d PHY) · WFO Standby"
 msgstr "无线机型（%d 路射频）· WFO 待机"

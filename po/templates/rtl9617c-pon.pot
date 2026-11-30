@@ -1936,19 +1936,10 @@ msgstr ""
 msgid "Wired ONU"
 msgstr ""
 
-msgid "Unknown"
-msgstr ""
-
-msgid "Multicast"
-msgstr ""
-
 msgid "Direct-RX"
 msgstr ""
 
 msgid "Idle"
-msgstr ""
-
-msgid "Running"
 msgstr ""
 
 msgid "Enabled · WFO"
@@ -2045,6 +2036,9 @@ msgid "Platform / PE"
 msgstr ""
 
 msgid "Wireless Model · Dual-PE WFO Active (PE0 %s / PE1 %s)"
+msgstr ""
+
+msgid "Wireless Model · WFO Off · PE Intervening (%s · PE0 %s / PE1 %s)"
 msgstr ""
 
 msgid "Wireless Model (%d PHY) · WFO Standby"

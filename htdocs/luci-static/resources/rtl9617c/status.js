@@ -388,13 +388,13 @@ function peInterventionPanel(ctx) {
 		return null;
 	var pe = ctx.pe || {};
 	var fallbackHz = pe.pe_clk_hz || 0;
-	var isWfo = ctx.hasWifi;
+	var isWfo = ctx.wfoActive || (ctx.hasWifi && !ctx.wiredPeActive);
 	var panelTone = (ctx.wfoActive || ctx.wiredPeActive) ? 'is-good' : 'is-muted';
 	var titleText = ctx.wfoActive
 		? _('Dual-PE Wi-Fi Offload Active')
-		: isWfo
-			? _('Wi-Fi Hardware Standby')
-			: _('Dual-PE Wired Offload');
+		: ctx.wiredPeActive
+			? _('Dual-PE Wired Offload')
+			: _('Wi-Fi Hardware Standby');
 
 	var radioNodes = [];
 	if (isWfo) {
@@ -624,11 +624,13 @@ function offloadDiagram(data, software, hardware, fe, rates, ctx) {
 			E('span', { class: 'tyf-fe-leg-item' }, [E('i', { class: 'tyf-fe-swatch is-up' }), _('Upstream Fast Path: LAN → NI → FE → PE → QM → NI → PON')]),
 			E('span', { class: 'tyf-fe-leg-item' }, [E('i', { class: 'tyf-fe-swatch is-down' }), _('Downstream Fast Path: PON → NI → FE → PE → QM(DeepQ) → NI → LAN')]),
 			E('span', { class: 'tyf-fe-leg-item' }, [E('i', { class: 'tyf-fe-swatch is-cpu' }), _('CPU Slow Path & Flow Setup')]),
-			ctx && ctx.hasWifi
+			ctx && ctx.wfoActive
 				? E('span', { class: 'tyf-fe-leg-item' }, [E('i', { class: 'tyf-fe-swatch is-pe' }), _('Wi-Fi Fast Path: Radio ↔ PE0/PE1(WFO) ↔ NI ↔ FE ↔ PON')])
 				: (ctx && ctx.wiredPeActive)
 					? E('span', { class: 'tyf-fe-leg-item' }, [E('i', { class: 'tyf-fe-swatch is-pe' }), _('Wired PE Path: LAN ↔ NI ↔ FE / PE0·PE1(Offload) ↔ PON')])
-					: null
+					: (ctx && ctx.hasWifi)
+						? E('span', { class: 'tyf-fe-leg-item' }, [E('i', { class: 'tyf-fe-swatch is-pe' }), _('Wi-Fi Fast Path: Radio ↔ PE0/PE1(WFO) ↔ NI ↔ FE ↔ PON')])
+						: null
 		].filter(Boolean))
 	]);
 }
@@ -855,11 +857,15 @@ function offloadCard(data, software, hardware, wifiList) {
 			' · ',
 			E('a', { href: L.url('admin/network/rtl9617c_pe') }, _('Manage PE'))
 		])]);
-	} else if (ctx.hasWifi) {
+	} else if (ctx.wiredPeActive && ctx.hasWifi) {
 		factRows.push([_('Platform / PE'), E('span', {}, [
-			_('Wireless Model (%d PHY) · WFO Standby').format(ctx.wireless.phy_count || ctx.phys.length || ctx.wifiList.length),
-			ctx.pe.available ? ' · ' : '',
-			ctx.pe.available ? E('a', { href: L.url('admin/network/rtl9617c_pe') }, _('Manage PE')) : null
+			_('Wireless Model · WFO Off · PE Intervening (%s · PE0 %s / PE1 %s)').format(
+				ctx.featureLabels.join(' · ') || value(ctx.pe.mode),
+				fmtPeUtil(ctx.core0),
+				fmtPeUtil(ctx.core1)
+			),
+			' · ',
+			E('a', { href: L.url('admin/network/rtl9617c_pe') }, _('Manage PE'))
 		])]);
 	} else if (ctx.wiredPeActive) {
 		factRows.push([_('Platform / PE'), E('span', {}, [
@@ -870,6 +876,12 @@ function offloadCard(data, software, hardware, wifiList) {
 			),
 			' · ',
 			E('a', { href: L.url('admin/network/rtl9617c_pe') }, _('Manage PE'))
+		])]);
+	} else if (ctx.hasWifi) {
+		factRows.push([_('Platform / PE'), E('span', {}, [
+			_('Wireless Model (%d PHY) · WFO Standby').format(ctx.wireless.phy_count || ctx.phys.length || ctx.wifiList.length),
+			ctx.pe.available ? ' · ' : '',
+			ctx.pe.available ? E('a', { href: L.url('admin/network/rtl9617c_pe') }, _('Manage PE')) : null
 		])]);
 	} else if (ctx.pe.available) {
 		factRows.push([_('Platform / PE'), E('span', {}, [
