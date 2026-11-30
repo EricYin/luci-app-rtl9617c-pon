@@ -300,7 +300,177 @@ function cpuBridgeSvg(cpuCls, ms) {
 	return svg;
 }
 
-function offloadDiagram(data, software, hardware, fe, rates) {
+function peFeatureLabels(features) {
+	var map = {
+		fq_codel: 'FQ-CoDel',
+		ipsec: 'IPsec',
+		srv6: 'SRv6',
+		mcast: _('Multicast'),
+		direct_rx: _('Direct-RX')
+	};
+	return (Array.isArray(features) ? features : []).map(function(k) {
+		return map[k] || k;
+	});
+}
+
+function fmtPeUtil(core) {
+	if (!core || core.state !== 'running')
+		return _('Idle');
+	if (core.util_permille != null)
+		return (Number(core.util_permille) / 10).toFixed(1) + '%';
+	return _('Running');
+}
+
+function fmtPeFreq(core, fallbackHz) {
+	var hz = (core && core.pe_clk_hz) || fallbackHz;
+	return hz ? (Math.round(Number(hz) / 1e6) + ' MHz') : '—';
+}
+
+function fmtCompactNum(v) {
+	var n = Number(v || 0);
+	if (!isFinite(n)) return '0';
+	if (n >= 1e9) return (n / 1e9).toFixed(2) + 'G';
+	if (n >= 1e6) return (n / 1e6).toFixed(2) + 'M';
+	if (n >= 1e3) return (n / 1e3).toFixed(1) + 'K';
+	return String(Math.round(n));
+}
+
+function offloadContext(data, wifiList) {
+	var wireless = (data && data.wireless) || {};
+	var pe = (data && data.pe) || {};
+	var phys = Array.isArray(wireless.phys) ? wireless.phys : [];
+	var cores = Array.isArray(pe.cores) ? pe.cores : [];
+	var hasWifi = wireless.present != null ? !!wireless.present : (Array.isArray(wifiList) && wifiList.length > 0);
+	var wfoActive = !!pe.wfo_active || !!wireless.wfo_active;
+	var wiredPeActive = !wfoActive && !!pe.wired_intervening;
+	var features = Array.isArray(pe.features) ? pe.features : [];
+	return {
+		hasWifi: hasWifi,
+		wireless: wireless,
+		phys: phys,
+		pe: pe,
+		core0: cores[0] || {},
+		core1: cores[1] || {},
+		wfoActive: wfoActive,
+		wiredPeActive: wiredPeActive,
+		peActive: wfoActive || wiredPeActive,
+		features: features,
+		featureLabels: peFeatureLabels(features),
+		wifiList: Array.isArray(wifiList) ? wifiList : []
+	};
+}
+
+function peCoreMiniCard(title, roleTag, core, subLine, fallbackHz, toneCls) {
+	var running = core && core.state === 'running';
+	var pct = (running && core.util_permille != null)
+		? Math.min(100, Math.max(2, Number(core.util_permille) / 10))
+		: (running ? 8 : 0);
+	var cls = running ? (toneCls || 'is-good') : 'is-muted';
+	return E('div', { class: 'tyf-fe-mod tyf-fe-coproc-core ' + cls }, [
+		E('div', { class: 'tyf-fe-mod-top' }, [
+			E('span', { class: 'tyf-fe-mod-name' }, title),
+			E('span', { class: 'tyf-fe-mod-tag' }, fmtPeUtil(core))
+		]),
+		E('div', { class: 'tyf-fe-mod-sub' }, subLine),
+		E('div', { class: 'tyf-fe-cap-bar' }, [
+			E('span', { class: 'tyf-fe-cap-fill ' + cls, style: 'width:' + pct.toFixed(1) + '%' })
+		]),
+		E('div', { class: 'tyf-fe-mod-meta' }, [
+			roleTag,
+			' · ',
+			fmtPeFreq(core, fallbackHz)
+		])
+	]);
+}
+
+function peInterventionPanel(ctx) {
+	if (!ctx || (!ctx.hasWifi && !ctx.wiredPeActive))
+		return null;
+	var pe = ctx.pe || {};
+	var fallbackHz = pe.pe_clk_hz || 0;
+	var isWfo = ctx.hasWifi;
+	var panelTone = (ctx.wfoActive || ctx.wiredPeActive) ? 'is-good' : 'is-muted';
+	var titleText = ctx.wfoActive
+		? _('Dual-PE Wi-Fi Offload Active')
+		: isWfo
+			? _('Wi-Fi Hardware Standby')
+			: _('Dual-PE Wired Offload');
+
+	var radioNodes = [];
+	if (isWfo) {
+		var radioMeta = ctx.phys.map(function(p) {
+			var b = (p.bands && p.bands.length) ? p.bands.join('/') : '';
+			return p.phy + (b ? '(' + b + ')' : '') + (p.wfo_active ? '✓' : '');
+		}).join(' · ');
+		var w = ctx.wireless || {};
+		radioNodes = [
+			E('div', { class: 'tyf-fe-node tyf-fe-coproc-radio ' + (ctx.wfoActive ? 'is-up' : '') }, [
+				E('div', { class: 'tyf-fe-node-head' }, [
+					E('i', { class: 'tyf-fe-ndot' }),
+					_('Wi-Fi Radios (%d PHY)').format(w.phy_count || ctx.phys.length || ctx.wifiList.length)
+				]),
+				E('div', { class: 'tyf-fe-node-val' }, ctx.wfoActive ? _('WFO Active') : _('WFO Standby')),
+				E('div', { class: 'tyf-fe-node-sub' }, radioMeta || _('Hardware Present'))
+			]),
+			peCoreMiniCard(
+				_('PE0 Wi-Fi UL'),
+				ctx.core0.state === 'running' ? _('Running') : _('Idle'),
+				ctx.core0,
+				_('802.11 → NI VP · %s fwd').format(fmtCompactNum(w.total_ul_fwd)),
+				fallbackHz,
+				panelTone
+			),
+			peCoreMiniCard(
+				_('PE1 Wi-Fi DL'),
+				ctx.core1.state === 'running' ? _('Running') : _('Idle'),
+				ctx.core1,
+				_('NI EPP → A-MSDU · %s MPDU').format(fmtCompactNum(w.total_dl_mpdu)),
+				fallbackHz,
+				panelTone
+			)
+		];
+	} else {
+		var c0Feats = peFeatureLabels(ctx.core0.features).join(', ') || _('Standby');
+		var c1Feats = peFeatureLabels(ctx.core1.features).join(', ') || _('Standby');
+		var activeTags = ctx.featureLabels.join(' · ') || value(pe.mode);
+		radioNodes = [
+			peCoreMiniCard(
+				_('PE0 Coprocessor'),
+				ctx.core0.state === 'running' ? _('Running') : _('Idle'),
+				ctx.core0,
+				c0Feats,
+				fallbackHz,
+				ctx.core0.state === 'running' ? 'is-good' : 'is-muted'
+			),
+			peCoreMiniCard(
+				_('PE1 Coprocessor'),
+				ctx.core1.state === 'running' ? _('Running') : _('Idle'),
+				ctx.core1,
+				c1Feats,
+				fallbackHz,
+				ctx.core1.state === 'running' ? 'is-good' : 'is-muted'
+			),
+			E('div', { class: 'tyf-fe-mod tyf-fe-coproc-feat is-good' }, [
+				E('div', { class: 'tyf-fe-mod-top' }, [
+					E('span', { class: 'tyf-fe-mod-name' }, _('Wired PE Acceleration')),
+					E('span', { class: 'tyf-fe-mod-tag' }, value(pe.mode))
+				]),
+				E('div', { class: 'tyf-fe-mod-sub' }, activeTags),
+				E('div', { class: 'tyf-fe-mod-meta' }, _('Active · %d cores').format(pe.active_cores || 0))
+			])
+		];
+	}
+
+	return E('div', { class: 'tyf-fe-coproc ' + panelTone }, [
+		E('div', { class: 'tyf-fe-coproc-head' }, [
+			E('span', { class: 'tyf-fe-soc-title' }, titleText),
+			E('a', { class: 'tyf-fe-pe-link', href: L.url('admin/network/rtl9617c_pe') }, _('Manage PE') + ' →')
+		]),
+		E('div', { class: 'tyf-fe-coproc-row' }, radioNodes)
+	]);
+}
+
+function offloadDiagram(data, software, hardware, fe, rates, ctx) {
 	var available = flag(fe.available), enabled = flag(fe.enabled);
 	var hwError = fe.error != null && Number(fe.error) !== 0;
 	var hwReady = software && hardware && available && enabled && !hwError;
@@ -435,7 +605,8 @@ function offloadDiagram(data, software, hardware, fe, rates) {
 						E('div', { class: 'tyf-fe-ni-bus ' + feStateCls }, [
 							E('span', { class: 'tyf-fe-mod-name' }, _('NI Network Interface')),
 							E('span', { class: 'tyf-fe-ni-desc' }, _('MAC · DMA · L3FE Demux (aggregates LAN/PON RX/TX, connects directly to FE / QM / CPU)'))
-						])
+						]),
+						peInterventionPanel(ctx)
 					]),
 					E('div', { class: 'tyf-fe-conduit' }, [
 						conduitTrack('is-up is-ltr', upSpeed, 'PON →'),
@@ -452,8 +623,13 @@ function offloadDiagram(data, software, hardware, fe, rates) {
 		E('div', { class: 'tyf-fe-legend' }, [
 			E('span', { class: 'tyf-fe-leg-item' }, [E('i', { class: 'tyf-fe-swatch is-up' }), _('Upstream Fast Path: LAN → NI → FE → PE → QM → NI → PON')]),
 			E('span', { class: 'tyf-fe-leg-item' }, [E('i', { class: 'tyf-fe-swatch is-down' }), _('Downstream Fast Path: PON → NI → FE → PE → QM(DeepQ) → NI → LAN')]),
-			E('span', { class: 'tyf-fe-leg-item' }, [E('i', { class: 'tyf-fe-swatch is-cpu' }), _('CPU Slow Path & Flow Setup')])
-		])
+			E('span', { class: 'tyf-fe-leg-item' }, [E('i', { class: 'tyf-fe-swatch is-cpu' }), _('CPU Slow Path & Flow Setup')]),
+			ctx && ctx.hasWifi
+				? E('span', { class: 'tyf-fe-leg-item' }, [E('i', { class: 'tyf-fe-swatch is-pe' }), _('Wi-Fi Fast Path: Radio ↔ PE0/PE1(WFO) ↔ NI ↔ FE ↔ PON')])
+				: (ctx && ctx.wiredPeActive)
+					? E('span', { class: 'tyf-fe-leg-item' }, [E('i', { class: 'tyf-fe-swatch is-pe' }), _('Wired PE Path: LAN ↔ NI ↔ FE / PE0·PE1(Offload) ↔ PON')])
+					: null
+		].filter(Boolean))
 	]);
 }
 
@@ -574,32 +750,55 @@ function offloadFlowsTable(fp) {
 	]);
 }
 
-function offloadState(software, hardware, fe) {
+function offloadState(software, hardware, fe, ctx) {
 	var available = flag(fe.available), enabled = flag(fe.enabled);
 	var bindings = fe.bindings == null ? null : Number(fe.bindings);
+	var featText = ctx && ctx.featureLabels && ctx.featureLabels.length ? ctx.featureLabels.join(', ') : _('Wired PE');
 
-	if (!software)
+	if (!software) {
+		if (ctx && ctx.wfoActive)
+			return [_('WFO Active · FE Off'), 'warn', _('Firewall FE flow offloading is disabled; Dual-PE Wi-Fi Hardware Offload (WFO) is active on wireless radios')];
+		if (ctx && ctx.wiredPeActive)
+			return [_('PE Active · FE Off'), 'warn', _('Firewall FE flow offloading is disabled; PE coprocessor (%s) is active on the wired data path').format(featText)];
 		return [_('Disabled'), 'muted', _('Firewall flow offloading is disabled; all forwarding runs on the CPU')];
-	if (!hardware)
+	}
+	if (!hardware) {
+		if (ctx && ctx.wfoActive)
+			return [_('WFO Active · FE Off'), 'warn', _('Firewall FE flow offloading is disabled; Dual-PE Wi-Fi Hardware Offload (WFO) is active on wireless radios')];
+		if (ctx && ctx.wiredPeActive)
+			return [_('PE Active · FE Off'), 'warn', _('Firewall FE flow offloading is disabled; PE coprocessor (%s) is active on the wired data path').format(featText)];
 		return [_('Software Only'), 'muted', _('Hardware offloading is disabled; traffic is forwarded via CPU software flowtable')];
+	}
 	if (fe.error != null && Number(fe.error) !== 0)
 		return [_('Error'), 'danger', _('Error code: %s').format(fe.error)];
 	if (!available)
 		return [_('HW Unavailable'), 'danger', _('Hardware offloading is requested, but the driver does not provide FE')];
 	if (!enabled)
 		return [_('HW Not Ready'), 'danger', _('Hardware offloading is requested, but the FE engine is not enabled')];
-	if (!bindings)
+	if (!bindings) {
+		if (ctx && ctx.wfoActive)
+			return [_('Enabled · WFO'), 'good', _('FE engine is ready and Dual-PE Wi-Fi Hardware Offload is active')];
+		if (ctx && ctx.wiredPeActive)
+			return [_('Enabled · PE'), 'good', _('FE engine is ready and PE coprocessor offload (%s) is active').format(featText)];
 		return [_('Enabled'), 'good', _('FE engine is ready; no interfaces are bound for offloading yet')];
+	}
+	if (ctx && ctx.wfoActive)
+		return [_('FE + WFO'), 'good', null];
+	if (ctx && ctx.wiredPeActive)
+		return [_('FE + PE'), 'good', null];
+	if (ctx && ctx.hasWifi)
+		return [_('FE Active · Wireless'), 'good', _('Wireless hardware is present; Wi-Fi traffic currently uses host/CPU path (WFO standby)')];
 	return [_('Enabled'), 'good', null];
 }
 
-function offloadCard(data, software, hardware) {
+function offloadCard(data, software, hardware, wifiList) {
 	data = data || {};
 	var fe = data.fe || {};
 	var fp = data.fe_paths || null;
 	var res = data.fe_resources || null;
 	var bindings = fe.bindings == null ? null : Number(fe.bindings);
-	var state = offloadState(software, hardware, fe);
+	var ctx = offloadContext(data, wifiList);
+	var state = offloadState(software, hardware, fe, ctx);
 	var rates = sampleRates(data);
 
 	var txRateStr = formatRate(rates.ponTxBps);
@@ -648,10 +847,55 @@ function offloadCard(data, software, hardware) {
 	].filter(Boolean).join(' · ') : null;
 
 	var factRows = [
-		[_('Offload Mode'), (software ? _('SW On') : _('SW Off')) + ' / ' + (hardware ? _('HW On') : _('HW Off')) + ' · FE ' + (flag(fe.available) ? flag(fe.enabled) ? _('Enabled') : _('Disabled') : _('Unavailable'))],
+		[_('Offload Mode'), (software ? _('SW On') : _('SW Off')) + ' / ' + (hardware ? _('HW On') : _('HW Off')) + ' · FE ' + (flag(fe.available) ? flag(fe.enabled) ? _('Enabled') : _('Disabled') : _('Unavailable'))]
+	];
+	if (ctx.wfoActive) {
+		factRows.push([_('Platform / PE'), E('span', {}, [
+			_('Wireless Model · Dual-PE WFO Active (PE0 %s / PE1 %s)').format(fmtPeUtil(ctx.core0), fmtPeUtil(ctx.core1)),
+			' · ',
+			E('a', { href: L.url('admin/network/rtl9617c_pe') }, _('Manage PE'))
+		])]);
+	} else if (ctx.hasWifi) {
+		factRows.push([_('Platform / PE'), E('span', {}, [
+			_('Wireless Model (%d PHY) · WFO Standby').format(ctx.wireless.phy_count || ctx.phys.length || ctx.wifiList.length),
+			ctx.pe.available ? ' · ' : '',
+			ctx.pe.available ? E('a', { href: L.url('admin/network/rtl9617c_pe') }, _('Manage PE')) : null
+		])]);
+	} else if (ctx.wiredPeActive) {
+		factRows.push([_('Platform / PE'), E('span', {}, [
+			_('Wired Model · PE Intervening (%s · PE0 %s / PE1 %s)').format(
+				ctx.featureLabels.join(' · ') || value(ctx.pe.mode),
+				fmtPeUtil(ctx.core0),
+				fmtPeUtil(ctx.core1)
+			),
+			' · ',
+			E('a', { href: L.url('admin/network/rtl9617c_pe') }, _('Manage PE'))
+		])]);
+	} else if (ctx.pe.available) {
+		factRows.push([_('Platform / PE'), E('span', {}, [
+			_('Wired Model · FE Only (PE Idle)'),
+			' · ',
+			E('a', { href: L.url('admin/network/rtl9617c_pe') }, _('Manage PE'))
+		])]);
+	}
+	if (ctx.hasWifi && ctx.wfoActive) {
+		var radioListText = ctx.phys.map(function(p) {
+			var b = (p.bands && p.bands.length) ? '/' + p.bands.join('+') : '';
+			return p.phy + b + (p.route_dev ? ' (' + p.route_dev + ')' : '');
+		}).join(' · ');
+		factRows.push([_('Wi-Fi WFO Offload'), (radioListText ? radioListText + ' · ' : '') + _('%d peers · ↑ %s UL Fwd · ↓ %s MPDU (%s A-MSDU)').format(
+			ctx.wireless.total_peers || 0,
+			fmtCompactNum(ctx.wireless.total_ul_fwd),
+			fmtCompactNum(ctx.wireless.total_dl_mpdu),
+			fmtCompactNum(ctx.wireless.total_dl_amsdu)
+		)]);
+	} else if (ctx.wiredPeActive) {
+		factRows.push([_('Wired PE Features'), (ctx.featureLabels.join(' · ') || value(ctx.pe.mode)) + ' · ' + fmtPeFreq(ctx.core0, ctx.pe.pe_clk_hz)]);
+	}
+	factRows.push(
 		[_('Active HW Flows'), flowDetail],
 		[_('Up / Down Paths'), '↑ ' + upText + '  |  ↓ ' + downText]
-	];
+	);
 	if (cosSummary)
 		factRows.push([_('CoS Queue Distribution'), cosSummary]);
 	else if (fp != null)
@@ -660,7 +904,7 @@ function offloadCard(data, software, hardware) {
 		factRows.push([_('HW Table Slots'), resSummary]);
 
 	return card(_('Hardware Offload'), badge(state[0], state[1]), E('div', {}, [
-		offloadDiagram(data, software, hardware, fe, rates),
+		offloadDiagram(data, software, hardware, fe, rates, ctx),
 		rows(factRows),
 		state[2] ? E('p', { class: 'tyf-note' }, state[2]) : null,
 		offloadFlowsTable(fp)
@@ -672,6 +916,6 @@ return baseclass.extend({
 	temperature: temperature, voltage: voltage, power: power, opticalRows: opticalRows, bosaName: bosaName,
 	omciLive: omciLive, ponState: ponState, ponCard: ponCard, offloadCard: offloadCard,
 	entropyInfo: entropyInfo, entropyCard: entropyCard,
-	style: function() { return E('link', { rel: 'stylesheet', href: L.resource('rtl9617c/status.css') + '?v=20261128b' }); },
+	style: function() { return E('link', { rel: 'stylesheet', href: L.resource('rtl9617c/status.css') + '?v=20261130a' }); },
 	callStatus: callStatus
 });

@@ -377,6 +377,321 @@ function fe_resources() {
 	return result;
 }
 
+function pon_trim(s) {
+	return (s == null) ? '' : trim('' + s);
+}
+
+function pon_read_file(fs_mod, path) {
+	let data = fs_mod.readfile(path);
+	return data != null ? pon_trim(data) : null;
+}
+
+function pon_parse_kv(fs_mod, path) {
+	let txt = pon_read_file(fs_mod, path);
+	if (txt == null)
+		return null;
+	let out = {};
+	for (let line in split(txt, '\n')) {
+		let m = match(pon_trim(line), /^([^=]+)=(.*)$/);
+		if (!m)
+			continue;
+		let k = m[1], v = m[2];
+		if (match(v, /^0x[0-9a-fA-F]+$/))
+			out[k] = hex(v);
+		else if (match(v, /^-?\d+$/))
+			out[k] = +v;
+		else
+			out[k] = v;
+	}
+	return out;
+}
+
+function parse_phy_pe_status(txt) {
+	let res = {
+		attached: false,
+		running: false,
+		tx_active: false,
+		rx_owned: false,
+		ni_active: false,
+		uplink_armed: false,
+		slot: null,
+		vp: null,
+		eq: null,
+		route_dev: null,
+		pe0_ul_fwd: 0,
+		pe0_ul_amsdu: 0,
+		pe1_mpdu: 0,
+		pe1_amsdu: 0,
+		pe1_ni_fail: 0,
+		pe0_faults: 0,
+		pe1_faults: 0,
+		peers: 0,
+		pe0_util: null,
+		pe1_util: null
+	};
+	if (txt == null)
+		return res;
+	for (let raw in split(txt, '\n')) {
+		let line = pon_trim(raw);
+		if (!line)
+			continue;
+		if (index(line, 'slot:') == 0) {
+			let m;
+			if ((m = match(line, /^slot:[ \t]*(\d+)/))) res.slot = +m[1];
+			if ((m = match(line, /\battached=(\d+)/))) res.attached = (+m[1] != 0);
+			if ((m = match(line, /\brunning=(\d+)/))) res.running = (+m[1] != 0);
+			if ((m = match(line, /\btx_active=(\d+)/))) res.tx_active = (+m[1] != 0);
+			if ((m = match(line, /\brx_owned=(\d+)/))) res.rx_owned = (+m[1] != 0);
+		} else if (index(line, 'ni:') == 0) {
+			let m;
+			if ((m = match(line, /\bactive=(\d+)/))) res.ni_active = (+m[1] != 0);
+			if ((m = match(line, /\buplink_armed=(\d+)/))) res.uplink_armed = (+m[1] != 0);
+			if ((m = match(line, /\bvp=(\d+)/))) res.vp = +m[1];
+			if ((m = match(line, /\beq=(\d+)/))) res.eq = +m[1];
+			if ((m = match(line, /\broute_dev=([^ \t\n\r]+)/)) && m[1] != 'none')
+				res.route_dev = m[1];
+		} else if (index(line, 'irqs:') == 0) {
+			let m = match(line, /\bfault=(\d+)/);
+			if (m) res.pe1_faults += +m[1];
+		} else if (index(line, 'pe0_rx_mb:') == 0) {
+			let m = match(line, /\bul_fwd=(\d+)/);
+			if (m) res.pe0_ul_fwd = +m[1];
+		} else if (index(line, 'pe0_ul:') == 0) {
+			let m = match(line, /\bamsdu=(\d+)/);
+			if (m) res.pe0_ul_amsdu = +m[1];
+		} else if (index(line, 'pe1_ni:') == 0) {
+			let m;
+			if ((m = match(line, /\bmpdu=(\d+)/))) res.pe1_mpdu = +m[1];
+			if ((m = match(line, /\bamsdu=(\d+)/))) res.pe1_amsdu = +m[1];
+			if ((m = match(line, /\bni_fail=(\d+)/))) res.pe1_ni_fail = +m[1];
+		} else if (index(line, 'pe0_fault:') == 0) {
+			let m = match(line, /\bcause=([0-9a-fA-F]+)/);
+			if (m && m[1] != '00000000' && m[1] != '0')
+				res.pe0_faults++;
+		} else if (index(line, 'pe1_fault:') == 0) {
+			let m = match(line, /\bcause=([0-9a-fA-F]+)/);
+			if (m && m[1] != '00000000' && m[1] != '0')
+				res.pe1_faults++;
+		} else if (index(line, 'peer[') == 0) {
+			res.peers++;
+		} else if (index(line, 'pe0_util:') == 0 || index(line, 'pe1_util:') == 0) {
+			let key = index(line, 'pe0_util:') == 0 ? 'pe0_util' : 'pe1_util';
+			let u = {}, m;
+			if ((m = match(line, /\butil_permille=(\d+)/))) u.util_permille = +m[1];
+			if ((m = match(line, /\bheartbeat=(\d+)/))) u.heartbeat = +m[1];
+			if ((m = match(line, /\buptime_ms=(\d+)/))) u.uptime_ms = +m[1];
+			if ((m = match(line, /\bbusy=(\d+)/))) u.busy_cycles = +m[1];
+			if ((m = match(line, /\bwindow=(\d+)/))) u.window_cycles = +m[1];
+			if ((m = match(line, /\bprid=0x([0-9a-fA-F]+)/))) u.cp0_prid = hex('0x' + m[1]);
+			res[key] = u;
+		}
+	}
+	return res;
+}
+
+function wireless_summary() {
+	let fs_mod = require('fs');
+	let board_txt = pon_read_file(fs_mod, '/etc/board.json');
+	let board = board_txt ? json(board_txt) : null;
+	let board_wlan = (board && type(board.wlan) == 'object') ? board.wlan : {};
+	let phy_set = {};
+	let hw_phys = [];
+
+	let entries = fs_mod.lsdir('/sys/class/ieee80211') || [];
+	for (let name in entries) {
+		if (match(name, /^phy\d+$/)) {
+			phy_set[name] = true;
+			push(hw_phys, name);
+		}
+	}
+	let board_phys = [];
+	for (let k in keys(board_wlan)) {
+		if (match(k, /^phy\d+$/)) {
+			phy_set[k] = true;
+			push(board_phys, k);
+		}
+	}
+
+	let all_phys = sort(keys(phy_set), function(a, b) {
+		return +substr(a, 3) - +substr(b, 3);
+	});
+
+	let phys = [];
+	let wfo_phys = 0, total_peers = 0, total_ul_fwd = 0, total_dl_mpdu = 0, total_dl_amsdu = 0, total_faults = 0;
+	let pe_util = {};
+
+	for (let phy in all_phys) {
+		let sys_phy = '/sys/class/ieee80211/' + phy;
+		let hw_ok = !!fs_mod.stat(sys_phy);
+		let uev = hw_ok ? pon_read_file(fs_mod, sys_phy + '/device/uevent') : null;
+		let dm = uev ? match(uev, /(^|\n)DRIVER=([^\n\r]+)/) : null;
+		let driver = dm ? pon_trim(dm[2]) : null;
+		let bands = [];
+		let bw_info = (board_wlan[phy] && board_wlan[phy].info && board_wlan[phy].info.bands) || {};
+		if (bw_info['2G']) push(bands, '2.4GHz');
+		if (bw_info['5G']) push(bands, '5GHz');
+		if (bw_info['6G']) push(bands, '6GHz');
+
+		let netdevs = [];
+		if (hw_ok) {
+			let nd = fs_mod.lsdir(sys_phy + '/device/net') || [];
+			for (let n in nd) {
+				if (n != '.' && n != '..')
+					push(netdevs, n);
+			}
+			sort(netdevs);
+		}
+
+		let pe_txt = pon_read_file(fs_mod, '/sys/kernel/debug/ieee80211/' + phy + '/pe_status');
+		let ps = parse_phy_pe_status(pe_txt);
+		let wfo = ps.attached && ps.running;
+		if (wfo)
+			wfo_phys++;
+		total_peers += ps.peers;
+		total_ul_fwd += ps.pe0_ul_fwd;
+		total_dl_mpdu += ps.pe1_mpdu;
+		total_dl_amsdu += ps.pe1_amsdu;
+		total_faults += ps.pe0_faults + ps.pe1_faults;
+		if (ps.pe0_util) pe_util.pe0 = ps.pe0_util;
+		if (ps.pe1_util) pe_util.pe1 = ps.pe1_util;
+
+		push(phys, {
+			phy: phy,
+			hw_present: hw_ok,
+			driver: driver,
+			bands: bands,
+			netdevs: netdevs,
+			wfo_active: wfo,
+			attached: ps.attached,
+			running: ps.running,
+			tx_active: ps.tx_active,
+			rx_owned: ps.rx_owned,
+			ni_active: ps.ni_active,
+			uplink_armed: ps.uplink_armed,
+			slot: ps.slot,
+			vp: ps.vp,
+			eq: ps.eq,
+			route_dev: ps.route_dev,
+			peers: ps.peers,
+			ul_fwd: ps.pe0_ul_fwd,
+			ul_amsdu: ps.pe0_ul_amsdu,
+			dl_mpdu: ps.pe1_mpdu,
+			dl_amsdu: ps.pe1_amsdu,
+			dl_ni_fail: ps.pe1_ni_fail,
+			faults: ps.pe0_faults + ps.pe1_faults
+		});
+	}
+
+	return {
+		present: length(hw_phys) > 0 || length(board_phys) > 0,
+		hw_detected: length(hw_phys) > 0,
+		board_wlan: length(board_phys) > 0,
+		phy_count: length(phys),
+		wfo_fw_present: !!fs_mod.stat('/lib/firmware/rtl9617c/pe-radio.bin'),
+		wfo_active: wfo_phys > 0,
+		wfo_phys: wfo_phys,
+		total_peers: total_peers,
+		total_ul_fwd: total_ul_fwd,
+		total_dl_mpdu: total_dl_mpdu,
+		total_dl_amsdu: total_dl_amsdu,
+		total_faults: total_faults,
+		phys: phys,
+		_pe_util: pe_util
+	};
+}
+
+function pe_decode_features(mask) {
+	let list = [];
+	let m = +(mask || 0);
+	if (m & 0x01) push(list, 'fq_codel');
+	if (m & 0x02) push(list, 'ipsec');
+	if (m & 0x04) push(list, 'srv6');
+	if (m & 0x08) push(list, 'mcast');
+	if (m & 0x10) push(list, 'direct_rx');
+	return list;
+}
+
+function pe_summary(wifi_info) {
+	let fs_mod = require('fs');
+	let pe_base = '/sys/kernel/rtl9617c_pe';
+	let available = !!fs_mod.stat(pe_base);
+	let pe_clk = available ? pon_read_file(fs_mod, pe_base + '/pe_clk_hz') : null;
+	let peaxi_clk = available ? pon_read_file(fs_mod, pe_base + '/peaxi_clk_hz') : null;
+	let cores = [];
+	let wfo_running = false;
+	let wired_running = 0;
+	let active_cores = 0;
+	let combined_mask = 0;
+	let wired_mode = null;
+
+	for (let id in [0, 1]) {
+		let s = available ? pon_parse_kv(fs_mod, pe_base + '/pe' + id + '/stats') : null;
+		let rs = pon_parse_kv(fs_mod, '/sys/devices/platform/rtl9617c-pe-radio.' + id + '/stats');
+		let core = {
+			core: id,
+			state: (s && s.state) || 'stopped',
+			mode: (s && s.mode) || 'off',
+			feature_mask: (s && s.feature_mask != null) ? +s.feature_mask : 0,
+			clk_gated: (s && s.clk_gated != null) ? +s.clk_gated : 0,
+			pe_clk_hz: (s && s.pe_clk_hz != null) ? +s.pe_clk_hz : (pe_clk != null ? +pe_clk : 0),
+			util_permille: (s && s.util_permille != null) ? +s.util_permille : 0,
+			heartbeat: (s && s.heartbeat != null) ? +s.heartbeat : 0,
+			uptime_ms: (s && s.uptime_ms != null) ? +s.uptime_ms : 0,
+			busy_cycles: (s && s.busy_cycles != null) ? +s.busy_cycles : null,
+			window_cycles: (s && s.window_cycles != null) ? +s.window_cycles : null
+		};
+		if (rs && rs.state) {
+			if (core.state == 'stopped' || core.mode == 'wifi_wfo' || rs.state == 'running') {
+				core.state = rs.state;
+				if (rs.mode) core.mode = rs.mode;
+				if (rs.util_permille != null) core.util_permille = +rs.util_permille;
+				if (rs.heartbeat != null) core.heartbeat = +rs.heartbeat;
+				if (rs.uptime_ms != null) core.uptime_ms = +rs.uptime_ms;
+				if (rs.busy_cycles != null) core.busy_cycles = +rs.busy_cycles;
+				if (rs.window_cycles != null) core.window_cycles = +rs.window_cycles;
+				if (rs.cp0_prid != null) core.cp0_prid = +rs.cp0_prid;
+			}
+		} else if (core.mode == 'wifi_wfo' && wifi_info && wifi_info._pe_util && wifi_info._pe_util['pe' + id]) {
+			let pu = wifi_info._pe_util['pe' + id];
+			if (pu.util_permille != null) core.util_permille = +pu.util_permille;
+			if (pu.heartbeat != null) core.heartbeat = +pu.heartbeat;
+			if (pu.uptime_ms != null) core.uptime_ms = +pu.uptime_ms;
+			if (pu.busy_cycles != null) core.busy_cycles = +pu.busy_cycles;
+			if (pu.window_cycles != null) core.window_cycles = +pu.window_cycles;
+		}
+		core.features = pe_decode_features(core.feature_mask);
+		if (core.state == 'running') {
+			active_cores++;
+			if (core.mode == 'wifi_wfo') {
+				wfo_running = true;
+			} else if (core.mode != 'off') {
+				wired_running++;
+				wired_mode = wired_mode || core.mode;
+				combined_mask |= core.feature_mask;
+			}
+		}
+		push(cores, core);
+	}
+
+	let wfo_active = !!(wifi_info && wifi_info.wfo_active) || wfo_running;
+	let features = pe_decode_features(combined_mask);
+	let wired_intervening = !wfo_active && (wired_running > 0) && (combined_mask != 0 || wired_mode != 'off');
+	let mode = wfo_active ? 'wifi_wfo' : (wired_intervening ? (wired_mode || 'offload') : 'off');
+
+	return {
+		available: available,
+		pe_clk_hz: pe_clk != null ? +pe_clk : 0,
+		peaxi_clk_hz: peaxi_clk != null ? +peaxi_clk : 0,
+		mode: mode,
+		wfo_active: wfo_active,
+		wired_intervening: wired_intervening,
+		active_cores: active_cores,
+		feature_mask: combined_mask,
+		features: features,
+		cores: cores
+	};
+}
+
 const methods = {
 	status: {
 		call: function() {
@@ -384,6 +699,9 @@ const methods = {
 			const data_path = readfile(device + 'data_path');
 			const links = link_details();
 			const ports = network_ports(links);
+			const wifi_info = wireless_summary();
+			const pe_info = pe_summary(wifi_info);
+			delete wifi_info._pe_util;
 			return {
 				identity: {
 					onu_mac: read_text(device + 'onu_mac'),
@@ -419,6 +737,8 @@ const methods = {
 				netdev_mtus: netdev_mtus(links),
 				mtu_summary: build_mtu_summary(ports),
 				entropy: read_entropy(),
+				wireless: wifi_info,
+				pe: pe_info,
 				uptime_ms: uptime_ms(),
 				queried_at: time()
 			};

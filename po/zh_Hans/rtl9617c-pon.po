@@ -759,7 +759,7 @@ msgstr "硬件身份"
 
 #: htdocs/luci-static/resources/rtl9617c/status.js:662
 msgid "Hardware Offload"
-msgstr "硬件转发"
+msgstr "硬件加速与卸载"
 
 #: htdocs/luci-static/resources/view/rtl9617c/overview.js:33
 msgid "Hardware TRNG active"
@@ -1912,3 +1912,162 @@ msgstr "温度读取失败"
 
 msgid "Temperature unavailable"
 msgstr "温度未提供"
+
+msgid "Dual-PE WFO"
+msgstr "双 PE 无线卸载"
+
+msgid "Wireless Model"
+msgstr "无线机型"
+
+msgid "Wireless model detected (%d PHY) · Dual-PE WFO hardware offload active (%d connected clients)."
+msgstr "检测到无线机型（%d 路射频）· 双 PE 无线硬件卸载运行中（%d 个已连接终端）。"
+
+msgid "Wireless model detected (%d PHY)."
+msgstr "检测到无线机型（%d 路射频）。"
+
+msgid "Wireless hardware detected, no active wireless interfaces configured."
+msgstr "检测到无线硬件，但尚未配置启用的无线接口。"
+
+msgid "Hardware Form"
+msgstr "设备形态"
+
+msgid "Wireless ONU Router"
+msgstr "无线光猫一体机"
+
+msgid "Wired ONU"
+msgstr "有线光猫"
+
+msgid "Unknown"
+msgstr "未知"
+
+msgid "Multicast"
+msgstr "组播"
+
+msgid "Direct-RX"
+msgstr "Direct-RX 直通"
+
+msgid "Idle"
+msgstr "空闲"
+
+msgid "Running"
+msgstr "运行中"
+
+msgid "Enabled · WFO"
+msgstr "已启用 · 无线卸载"
+
+msgid "Enabled · PE"
+msgstr "已启用 · PE 协同"
+
+msgid "FE + WFO"
+msgstr "FE + 无线卸载"
+
+msgid "FE + PE"
+msgstr "FE + PE 协同"
+
+msgid "FE Active · Wireless"
+msgstr "FE 已启用 · 无线机型"
+
+msgid "WFO Active · FE Off"
+msgstr "无线卸载运行中 · FE 关闭"
+
+msgid "PE Active · FE Off"
+msgstr "PE 已介入 · FE 关闭"
+
+msgid "Wired PE"
+msgstr "有线 PE"
+
+msgid "FE engine is ready and Dual-PE Wi-Fi Hardware Offload is active"
+msgstr "FE 引擎已就绪，双 PE 无线硬件卸载（WFO）正在运行"
+
+msgid "FE engine is ready and PE coprocessor offload (%s) is active"
+msgstr "FE 引擎已就绪，PE 协处理器加速（%s）正在介入"
+
+msgid "Wireless hardware is present; Wi-Fi traffic currently uses host/CPU path (WFO standby)"
+msgstr "检测到无线硬件；当前 Wi-Fi 流量经由主机 CPU 路径（WFO 待机）"
+
+msgid "Firewall FE flow offloading is disabled; Dual-PE Wi-Fi Hardware Offload (WFO) is active on wireless radios"
+msgstr "防火墙 FE 硬件流卸载未启用；双 PE 无线硬件卸载（WFO）正在无线射频上运行"
+
+msgid "Firewall FE flow offloading is disabled; PE coprocessor (%s) is active on the wired data path"
+msgstr "防火墙 FE 硬件流卸载未启用；PE 协处理器（%s）正在有线数据通路介入"
+
+msgid "Dual-PE Wi-Fi Offload Active"
+msgstr "双 PE 无线硬卸载运行中"
+
+msgid "Wi-Fi Hardware Standby"
+msgstr "无线硬件（WFO 待机）"
+
+msgid "Dual-PE Wired Offload"
+msgstr "双 PE 有线卸载介入中"
+
+msgid "Manage PE"
+msgstr "PE 控制台"
+
+msgid "Wi-Fi Radios (%d PHY)"
+msgstr "Wi-Fi 射频（%d 路）"
+
+msgid "WFO Active"
+msgstr "WFO 已激活"
+
+msgid "WFO Standby"
+msgstr "WFO 待机"
+
+msgid "Hardware Present"
+msgstr "已检测到硬件"
+
+msgid "PE0 Wi-Fi UL"
+msgstr "PE0 无线上传"
+
+msgid "PE1 Wi-Fi DL"
+msgstr "PE1 无线下发"
+
+msgid "802.11 → NI VP · %s fwd"
+msgstr "802.11 → NI VP · %s 转发"
+
+msgid "NI EPP → A-MSDU · %s MPDU"
+msgstr "NI EPP → A-MSDU · %s 帧"
+
+msgid "Standby"
+msgstr "待机"
+
+msgid "PE0 Coprocessor"
+msgstr "PE0 协处理器"
+
+msgid "PE1 Coprocessor"
+msgstr "PE1 协处理器"
+
+msgid "Wired PE Acceleration"
+msgstr "有线 PE 介入特性"
+
+msgid "Active · %d cores"
+msgstr "运行中 · %d 核心"
+
+msgid "Platform / PE"
+msgstr "机型与 PE 协同"
+
+msgid "Wireless Model · Dual-PE WFO Active (PE0 %s / PE1 %s)"
+msgstr "无线机型 · 双 PE 无线卸载运行中 (PE0 %s / PE1 %s)"
+
+msgid "Wireless Model (%d PHY) · WFO Standby"
+msgstr "无线机型（%d 路射频）· WFO 待机"
+
+msgid "Wired Model · PE Intervening (%s · PE0 %s / PE1 %s)"
+msgstr "有线机型 · PE 已介入 (%s · PE0 %s / PE1 %s)"
+
+msgid "Wired Model · FE Only (PE Idle)"
+msgstr "有线机型 · 仅 FE 转发（PE 空闲）"
+
+msgid "Wi-Fi WFO Offload"
+msgstr "Wi-Fi 无线硬卸载"
+
+msgid "Wired PE Features"
+msgstr "有线 PE 介入功能"
+
+msgid "%d peers · ↑ %s UL Fwd · ↓ %s MPDU (%s A-MSDU)"
+msgstr "%d 终端 · ↑ %s 上行转发 · ↓ %s MPDU (%s A-MSDU)"
+
+msgid "Wi-Fi Fast Path: Radio ↔ PE0/PE1(WFO) ↔ NI ↔ FE ↔ PON"
+msgstr "无线快路径：射频 ↔ PE0/PE1(WFO) ↔ NI ↔ FE ↔ PON"
+
+msgid "Wired PE Path: LAN ↔ NI ↔ FE / PE0·PE1(Offload) ↔ PON"
+msgstr "有线 PE 协同路径：LAN ↔ NI ↔ FE / PE0·PE1(卸载) ↔ PON"

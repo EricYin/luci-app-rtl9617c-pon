@@ -20,7 +20,11 @@ return view.extend({
 			var pon = data.pon || {}, optical = pon.optical || {}, bosa = pon.bosa || {};
 			var ent = status.entropyInfo(pon);
 			var model = data.board.model || '';
-			var hasWifi = (data.wifi || []).length > 0 && !/PT1500/i.test(model);
+			var wifiHw = pon.wireless || null;
+			var wifiList = data.wifi || [];
+			var hasWifi = (wifiHw && wifiHw.present != null)
+				? !!wifiHw.present
+				: (wifiList.length > 0 && !/PT1500/i.test(model));
 			return E('div', {}, [data.pon ? status.ponCard(pon) : E('p', { class: 'alert-message warning' }, _('Failed to read PON status.')),
 				ui.grid([
 					ui.tile(_('Active Protocol'), status.modes[(pon.serdes || {}).mode] || _('Not provided'), _('From active driver mode')),
@@ -33,10 +37,16 @@ return view.extend({
 						: (ent.active ? _('Hardware TRNG active') : _('Hardware TRNG inactive')))
 				]),
 				status.card(_('Registration & Authentication'), null, ui.authentication(pon)),
-				status.offloadCard(pon, firewallFlag('flow_offloading'), firewallFlag('flow_offloading_hw')),
+				status.offloadCard(pon, firewallFlag('flow_offloading'), firewallFlag('flow_offloading_hw'), wifiList),
 				status.card(_('Service Networks'), null, [ui.networks(data), ui.link(_('Manage Internet'), 'admin/onu/internet')]),
 				ui.mtuSummary(data),
-				hasWifi ? status.card(_('Wireless Networks'), null, [data.wifiError ? ui.note(_('Failed to read wireless status.')) : ui.grid(data.wifi.map(function(wifi) {
+				hasWifi ? status.card(_('Wireless Networks'), wifiHw && wifiHw.wfo_active ? status.badge(_('Dual-PE WFO'), 'good') : wifiHw && wifiHw.present ? status.badge(_('Wireless Model'), 'good') : null, [
+					wifiHw && wifiHw.present ? ui.note(wifiHw.wfo_active
+						? _('Wireless model detected (%d PHY) · Dual-PE WFO hardware offload active (%d connected clients).').format(wifiHw.phy_count || 0, wifiHw.total_peers || 0)
+						: _('Wireless model detected (%d PHY).').format(wifiHw.phy_count || 0)) : null,
+					(data.wifiError || !wifiList.length)
+						? ui.note(data.wifiError ? _('Failed to read wireless status.') : _('Wireless hardware detected, no active wireless interfaces configured.'))
+						: ui.grid(wifiList.map(function(wifi) {
 					return status.card(wifi.ssid || wifi.name, status.badge(wifi.up ? _('Running') : _('Stopped'), wifi.up ? 'good' : 'muted'), status.rows([
 						[_('Interface'), wifi.name], [_('Channel'), status.value(wifi.channel)], [_('Frequency'), wifi.frequency ? wifi.frequency + ' GHz' : '—'],
 						[_('Current PHY Rate'), wifi.bitrate ? wifi.bitrate + ' Mbit/s' : '—']

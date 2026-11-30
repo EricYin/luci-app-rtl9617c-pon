@@ -9,8 +9,16 @@ return view.extend({
 		return ui.page(_('Hardware Identity'), _('Reads the active hardware identity without writing to factory partitions or exporting credentials.'), initial, ui.snapshot, function(data) {
 			var pon = data.pon || {}, identity = pon.identity || {}, bosa = pon.bosa || {};
 			return E('div', {}, [data.pon ? null : E('p', { class: 'alert-message warning' }, _('Failed to read PON identity.')), ui.grid([
-				status.card(_('Device Info'), null, status.rows([[_('Model'), data.board.model || _('Not provided')], [_('System'), data.board.system || _('Not provided')],
-					[_('Kernel'), status.value(data.board.kernel)], [_('Firmware'), (data.board.release || {}).description || _('Not provided')]])),
+				status.card(_('Device Info'), null, status.rows([
+					[_('Model'), data.board.model || _('Not provided')],
+					[_('System'), data.board.system || _('Not provided')],
+					[_('Hardware Form'), (pon.wireless && pon.wireless.present)
+						? (_('Wireless ONU Router') + ' (' + ((pon.wireless.phys || []).map(function(p) {
+							return p.phy + (p.bands && p.bands.length ? '/' + p.bands.join('+') : '');
+						}).join(', ') || (pon.wireless.phy_count + ' PHY')) + ')')
+						: (pon.wireless && pon.wireless.present === false) ? _('Wired ONU') : _('Unknown')],
+					[_('Kernel'), status.value(data.board.kernel)],
+					[_('Firmware'), (data.board.release || {}).description || _('Not provided')]])),
 				status.card(_('Active PON Identity'), null, [status.rows([['ONU MAC', status.value(identity.onu_mac)],
 					[_('ITU-T SN (Hex)'), status.value(identity.serial_number)], [_('Active Protocol'), status.modes[(pon.serdes || {}).mode] || _('Not provided')]]),
 					ui.note(_('EPON does not use ITU-T SN. Identity overrides can be set under Line & Authentication; leave empty to restore factory values.')), ui.link(_('Configure Identity & Auth'), 'admin/onu/config')]),

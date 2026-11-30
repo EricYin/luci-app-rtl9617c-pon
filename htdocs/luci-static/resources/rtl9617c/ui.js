@@ -73,7 +73,7 @@ function authentication(data) {
 				[_('Auth Source'), port.auth_source === 'ctc-result' ? _('OLT Auth Result') :
 					port.auth_source === 'ctc-set-progress' ? _('OLT Provisioning (Vendor Criteria)') : _('Awaiting Result')],
 				[_('Auth Duration'), accepted && port.auth_duration_ms != null ?
-					_('%d s').format(Math.floor(port.auth_duration_ms / 1000)) : '—'],
+					'%t'.format(Math.floor(port.auth_duration_ms / 1000)) : '—'],
 				[_('RX / TX Frames'), status.value(port.rx_frames) + ' / ' + status.value(port.tx_frames)]])
 		]);
 	})), note(_('Note: EPON OLTs typically complete LLID allocation and CTC OAM provisioning for any ONU MAC (which vendor firmware reports as OLT registered/authenticated). ISPs may enforce MAC or broadband account binding at the service VLAN / BRAS layer; verify WAN connectivity accordingly.'))]) : note(_('No OAM authentication sessions yet; awaiting logical link registration.'));

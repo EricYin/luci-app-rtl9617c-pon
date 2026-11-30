@@ -1911,3 +1911,162 @@ msgstr ""
 
 msgid "Temperature unavailable"
 msgstr ""
+
+msgid "Dual-PE WFO"
+msgstr ""
+
+msgid "Wireless Model"
+msgstr ""
+
+msgid "Wireless model detected (%d PHY) · Dual-PE WFO hardware offload active (%d connected clients)."
+msgstr ""
+
+msgid "Wireless model detected (%d PHY)."
+msgstr ""
+
+msgid "Wireless hardware detected, no active wireless interfaces configured."
+msgstr ""
+
+msgid "Hardware Form"
+msgstr ""
+
+msgid "Wireless ONU Router"
+msgstr ""
+
+msgid "Wired ONU"
+msgstr ""
+
+msgid "Unknown"
+msgstr ""
+
+msgid "Multicast"
+msgstr ""
+
+msgid "Direct-RX"
+msgstr ""
+
+msgid "Idle"
+msgstr ""
+
+msgid "Running"
+msgstr ""
+
+msgid "Enabled · WFO"
+msgstr ""
+
+msgid "Enabled · PE"
+msgstr ""
+
+msgid "FE + WFO"
+msgstr ""
+
+msgid "FE + PE"
+msgstr ""
+
+msgid "FE Active · Wireless"
+msgstr ""
+
+msgid "WFO Active · FE Off"
+msgstr ""
+
+msgid "PE Active · FE Off"
+msgstr ""
+
+msgid "Wired PE"
+msgstr ""
+
+msgid "FE engine is ready and Dual-PE Wi-Fi Hardware Offload is active"
+msgstr ""
+
+msgid "FE engine is ready and PE coprocessor offload (%s) is active"
+msgstr ""
+
+msgid "Wireless hardware is present; Wi-Fi traffic currently uses host/CPU path (WFO standby)"
+msgstr ""
+
+msgid "Firewall FE flow offloading is disabled; Dual-PE Wi-Fi Hardware Offload (WFO) is active on wireless radios"
+msgstr ""
+
+msgid "Firewall FE flow offloading is disabled; PE coprocessor (%s) is active on the wired data path"
+msgstr ""
+
+msgid "Dual-PE Wi-Fi Offload Active"
+msgstr ""
+
+msgid "Wi-Fi Hardware Standby"
+msgstr ""
+
+msgid "Dual-PE Wired Offload"
+msgstr ""
+
+msgid "Manage PE"
+msgstr ""
+
+msgid "Wi-Fi Radios (%d PHY)"
+msgstr ""
+
+msgid "WFO Active"
+msgstr ""
+
+msgid "WFO Standby"
+msgstr ""
+
+msgid "Hardware Present"
+msgstr ""
+
+msgid "PE0 Wi-Fi UL"
+msgstr ""
+
+msgid "PE1 Wi-Fi DL"
+msgstr ""
+
+msgid "802.11 → NI VP · %s fwd"
+msgstr ""
+
+msgid "NI EPP → A-MSDU · %s MPDU"
+msgstr ""
+
+msgid "Standby"
+msgstr ""
+
+msgid "PE0 Coprocessor"
+msgstr ""
+
+msgid "PE1 Coprocessor"
+msgstr ""
+
+msgid "Wired PE Acceleration"
+msgstr ""
+
+msgid "Active · %d cores"
+msgstr ""
+
+msgid "Platform / PE"
+msgstr ""
+
+msgid "Wireless Model · Dual-PE WFO Active (PE0 %s / PE1 %s)"
+msgstr ""
+
+msgid "Wireless Model (%d PHY) · WFO Standby"
+msgstr ""
+
+msgid "Wired Model · PE Intervening (%s · PE0 %s / PE1 %s)"
+msgstr ""
+
+msgid "Wired Model · FE Only (PE Idle)"
+msgstr ""
+
+msgid "Wi-Fi WFO Offload"
+msgstr ""
+
+msgid "Wired PE Features"
+msgstr ""
+
+msgid "%d peers · ↑ %s UL Fwd · ↓ %s MPDU (%s A-MSDU)"
+msgstr ""
+
+msgid "Wi-Fi Fast Path: Radio ↔ PE0/PE1(WFO) ↔ NI ↔ FE ↔ PON"
+msgstr ""
+
+msgid "Wired PE Path: LAN ↔ NI ↔ FE / PE0·PE1(Offload) ↔ PON"
+msgstr ""
