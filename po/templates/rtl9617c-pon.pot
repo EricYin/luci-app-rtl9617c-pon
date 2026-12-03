@@ -2064,3 +2064,57 @@ msgstr ""
 
 msgid "Wired PE Path: LAN ↔ NI ↔ FE / PE0·PE1(Offload) ↔ PON"
 msgstr ""
+
+msgid "10G Asymmetric Laser Head"
+msgstr ""
+
+msgid "10G Symmetric Laser Head"
+msgstr ""
+
+msgid "2.5G / 1G Laser Head"
+msgstr ""
+
+msgid "Hardware Capability"
+msgstr ""
+
+msgid "Unknown Laser Head"
+msgstr ""
+
+msgid "1577 nm / 1270 nm optics physically do not support the 1490 nm / 1310 nm band"
+msgstr ""
+
+msgid "Upstream laser only supports 2.5G burst TX and physically cannot run 10G symmetric TX"
+msgstr ""
+
+msgid "2.5G / 1G laser head physically does not support 10G wavelength or line rate"
+msgstr ""
+
+msgid "Not physically supported by the onboard optical laser head"
+msgstr ""
+
+msgid "Physically Supported"
+msgstr ""
+
+msgid "Filtered Out (Physically Unsupported by Laser Head)"
+msgstr ""
+
+msgid "The currently saved protocol \"%s\" is not physically supported by the onboard laser head. Select a supported protocol above and click Save & Apply."
+msgstr ""
+
+msgid "%s (Unsupported by laser head)"
+msgstr ""
+
+msgid "%s is not physically supported by the onboard laser head (%s). Please select: %s."
+msgstr ""
+
+msgid "Only protocols physically supported by the onboard optical laser head are shown; the banner above shows the actual active protocol and does not change until applied."
+msgstr ""
+
+msgid "Laser Head Capability"
+msgstr ""
+
+msgid "Supported Line Protocols"
+msgstr ""
+
+msgid "%s module detected, DDMI available"
+msgstr ""

@@ -3,10 +3,119 @@
 'require rpc';
 
 var callStatus = rpc.declare({ object: 'luci.rtl9617c-pon', method: 'status', expect: { '': {} }, reject: true });
+var allModeKeys = ['epon', 'epon-d10g', 'epon-bi10g', 'gpon', 'xgpon', 'xgspon'];
 var modes = {
 	epon: 'EPON', 'epon-d10g': _('10G EPON (Asymmetric)'), 'epon-bi10g': _('10G EPON (Symmetric)'),
 	gpon: 'GPON', xgpon: 'XG-PON', xgspon: 'XGS-PON'
 };
+
+function opticalClassLabel(cls) {
+	if (cls === '10g-asymmetric') return _('10G Asymmetric Laser Head');
+	if (cls === '10g-symmetric') return _('10G Symmetric Laser Head');
+	if (cls === '2p5g') return _('2.5G / 1G Laser Head');
+	if (cls === 'custom') return _('Hardware Capability');
+	return _('Unknown Laser Head');
+}
+
+function opticalReasonLabel(code) {
+	if (code === 'wavelength_1490')
+		return _('1577 nm / 1270 nm optics physically do not support the 1490 nm / 1310 nm band');
+	if (code === 'tx_10g')
+		return _('Upstream laser only supports 2.5G burst TX and physically cannot run 10G symmetric TX');
+	if (code === '10g_rate')
+		return _('2.5G / 1G laser head physically does not support 10G wavelength or line rate');
+	return _('Not physically supported by the onboard optical laser head');
+}
+
+function opticalCaps(data) {
+	var raw = (data && data.optical_capabilities) || null;
+	var bosa = (data && data.bosa) || {};
+	var detected = !!(raw && raw.detected);
+	var supported = (detected && Array.isArray(raw.supported_modes) && raw.supported_modes.length)
+		? raw.supported_modes.filter(function(m) { return !!modes[m]; })
+		: allModeKeys.slice();
+	if (!supported.length)
+		supported = allModeKeys.slice();
+	var unsupported = (detected && Array.isArray(raw.unsupported_modes))
+		? raw.unsupported_modes.filter(function(m) { return !!modes[m]; })
+		: allModeKeys.filter(function(m) { return supported.indexOf(m) === -1; });
+	var reasons = (raw && raw.unsupported_reasons && typeof raw.unsupported_reasons === 'object')
+		? raw.unsupported_reasons : {};
+	var bosaModel = (raw && raw.bosa_model) || (bosa.model && bosa.model !== 'unknown' ? bosa.model : null);
+	var opticsClass = (raw && raw.optics_class) || 'unknown';
+	var wavelength = (raw && raw.wavelength) || null;
+	var rateProfile = (raw && raw.rate_profile) || null;
+
+	return {
+		detected: detected,
+		source: (raw && raw.source) || 'unknown',
+		bosaModel: bosaModel,
+		boardId: (raw && raw.board_id) || null,
+		opticsClass: opticsClass,
+		wavelength: wavelength,
+		rateProfile: rateProfile,
+		supportedModes: supported,
+		unsupportedModes: unsupported,
+		unsupportedReasons: reasons,
+		isSupported: function(mode) { return !detected || supported.indexOf(mode) !== -1; },
+		classLabel: function() { return opticalClassLabel(opticsClass); },
+		reasonLabel: function(mode) { return opticalReasonLabel(reasons[mode]); },
+		specSummary: function() {
+			return [bosaModel, wavelength, rateProfile].filter(Boolean).join(' · ');
+		}
+	};
+}
+
+function opticalCapsView(caps, savedMode) {
+	if (!caps || !caps.detected)
+		return null;
+
+	var spec = caps.specSummary();
+	var grouped = [];
+	var groupMap = {};
+	caps.unsupportedModes.forEach(function(m) {
+		var r = caps.unsupportedReasons[m] || 'hardware';
+		if (!groupMap[r]) {
+			groupMap[r] = { code: r, modes: [] };
+			grouped.push(groupMap[r]);
+		}
+		groupMap[r].modes.push(m);
+	});
+
+	var children = [
+		E('div', { class: 'tyf-optics-head' }, [
+			badge(caps.classLabel(), 'good'),
+			spec ? E('span', { class: 'tyf-optics-spec' }, spec) : null
+		]),
+		E('div', { class: 'tyf-optics-row' }, [
+			E('span', { class: 'tyf-optics-lbl' }, _('Physically Supported')),
+			E('div', { class: 'tyf-optics-chips' }, caps.supportedModes.map(function(m) {
+				return E('span', { class: 'tyf-optics-chip is-ok' }, modes[m] || m);
+			}))
+		])
+	];
+
+	if (grouped.length) {
+		children.push(E('div', { class: 'tyf-optics-unavail' }, [
+			E('div', { class: 'tyf-optics-unavail-title' }, _('Filtered Out (Physically Unsupported by Laser Head)')),
+			E('ul', { class: 'tyf-optics-list' }, grouped.map(function(g) {
+				return E('li', {}, [
+					E('span', { class: 'tyf-optics-chips' }, g.modes.map(function(m) {
+						return E('span', { class: 'tyf-optics-chip is-no' }, modes[m] || m);
+					})),
+					E('span', { class: 'tyf-optics-reason' }, opticalReasonLabel(g.code))
+				]);
+			}))
+		]));
+	}
+
+	if (savedMode && modes[savedMode] && !caps.isSupported(savedMode)) {
+		children.push(E('div', { class: 'tyf-optics-warn' },
+			_('The currently saved protocol "%s" is not physically supported by the onboard laser head. Select a supported protocol above and click Save & Apply.').format(modes[savedMode])));
+	}
+
+	return E('div', { class: 'tyf-optics-caps' }, children);
+}
 
 function value(v) { return v == null || v === '' ? '—' : String(v); }
 function flag(v) { return v === '1' || v === 1 || v === true; }
@@ -926,8 +1035,9 @@ function offloadCard(data, software, hardware, wifiList) {
 return baseclass.extend({
 	modes: modes, value: value, flag: flag, badge: badge, rows: rows, card: card,
 	temperature: temperature, voltage: voltage, power: power, opticalRows: opticalRows, bosaName: bosaName,
+	opticalCaps: opticalCaps, opticalCapsView: opticalCapsView,
 	omciLive: omciLive, ponState: ponState, ponCard: ponCard, offloadCard: offloadCard,
 	entropyInfo: entropyInfo, entropyCard: entropyCard,
-	style: function() { return E('link', { rel: 'stylesheet', href: L.resource('rtl9617c/status.css') + '?v=20261130a' }); },
+	style: function() { return E('link', { rel: 'stylesheet', href: L.resource('rtl9617c/status.css') + '?v=20261203a' }); },
 	callStatus: callStatus
 });

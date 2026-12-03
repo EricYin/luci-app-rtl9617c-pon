@@ -16,6 +16,162 @@ const PROTO_MAP = {
 	'115': 'l2tp'
 };
 
+const ALL_PON_MODES = ['epon', 'epon-d10g', 'epon-bi10g', 'gpon', 'xgpon', 'xgspon'];
+
+const OPTICS_PROFILES = {
+	'10g-asymmetric': {
+		optics_class: '10g-asymmetric',
+		wavelength: '1577nm RX / 1270nm TX',
+		rate_profile: '10G RX / 2.5G TX',
+		supported_modes: ['epon-d10g', 'xgpon'],
+		unsupported_reasons: {
+			'epon': 'wavelength_1490',
+			'gpon': 'wavelength_1490',
+			'epon-bi10g': 'tx_10g',
+			'xgspon': 'tx_10g'
+		}
+	},
+	'10g-symmetric': {
+		optics_class: '10g-symmetric',
+		wavelength: '1577nm RX / 1270nm TX',
+		rate_profile: '10G RX / 10G TX',
+		supported_modes: ['epon-d10g', 'epon-bi10g', 'xgpon', 'xgspon'],
+		unsupported_reasons: {
+			'epon': 'wavelength_1490',
+			'gpon': 'wavelength_1490'
+		}
+	},
+	'2p5g': {
+		optics_class: '2p5g',
+		wavelength: '1490nm RX / 1310nm TX',
+		rate_profile: '2.5G RX / 1.25G TX',
+		supported_modes: ['epon', 'gpon'],
+		unsupported_reasons: {
+			'epon-d10g': '10g_rate',
+			'epon-bi10g': '10g_rate',
+			'xgpon': '10g_rate',
+			'xgspon': '10g_rate'
+		}
+	}
+};
+
+const BOSA_OPTICS_MAP = {
+	'GN25L95': '2p5g',
+	'GN25L98': '2p5g',
+	'GN28L95': '10g-asymmetric',
+	'GN28L97': '10g-asymmetric',
+	'GN28L96': '10g-symmetric'
+};
+
+const BOARD_OPTICS_MAP = {
+	'youhua,pt1500-h10-2p5g': '10g-asymmetric',
+	'youhua,pt1500-h01-2p5g': '10g-asymmetric',
+	'tianyi,tyfza1-2p5g': '10g-asymmetric'
+};
+
+function read_board_id() {
+	let txt = readfile('/etc/board.json');
+	if (txt != null) {
+		try {
+			let board = json(txt);
+			if (type(board?.model?.id) == 'string' && trim(board.model.id) != '')
+				return trim(board.model.id);
+		} catch (e) {}
+	}
+	let bn = read_text('/tmp/sysinfo/board_name');
+	if (bn != null && bn != '')
+		return bn;
+	let compat = readfile('/sys/firmware/devicetree/base/compatible');
+	if (compat != null && compat != '') {
+		let first = split(compat, '\0')[0];
+		if (first != null && trim(first) != '')
+			return trim(first);
+	}
+	return null;
+}
+
+function parse_mode_list(raw, sep) {
+	if (raw == null || raw == '')
+		return null;
+	let seen = {};
+	let valid = [];
+	for (let token in split(raw, sep)) {
+		let mode = lc(trim(token));
+		if (mode != '' && index(ALL_PON_MODES, mode) >= 0 && !seen[mode]) {
+			seen[mode] = true;
+			push(valid, mode);
+		}
+	}
+	if (!length(valid))
+		return null;
+	// Preserve canonical display order.
+	let ordered = [];
+	for (let m in ALL_PON_MODES) {
+		if (seen[m])
+			push(ordered, m);
+	}
+	return ordered;
+}
+
+function build_optical_caps(detected, source, bosa_model, board_id, optics_class, wavelength, rate_profile, supported_modes, reason_map) {
+	let unsupported = [];
+	let reasons = {};
+	for (let mode in ALL_PON_MODES) {
+		if (index(supported_modes, mode) < 0) {
+			push(unsupported, mode);
+			reasons[mode] = (reason_map && reason_map[mode]) || 'hardware';
+		}
+	}
+	return {
+		detected: detected,
+		source: source,
+		bosa_model: bosa_model,
+		board_id: board_id,
+		optics_class: optics_class,
+		wavelength: wavelength,
+		rate_profile: rate_profile,
+		supported_modes: supported_modes,
+		unsupported_modes: unsupported,
+		unsupported_reasons: reasons
+	};
+}
+
+function optical_capabilities(device, bosa) {
+	let bosa_model = (bosa && type(bosa.model) == 'string' && bosa.model != '' && bosa.model != 'unknown')
+		? bosa.model : null;
+	let board_id = read_board_id();
+
+	// 1. Explicit kernel sysfs capability list (forward-compatible)
+	let sysfs_modes = parse_mode_list(read_text(device + 'supported_modes'), /[ \t\r\n,]+/);
+	if (sysfs_modes != null)
+		return build_optical_caps(true, 'kernel', bosa_model, board_id, 'custom', null, null, sysfs_modes, null);
+
+	// 2. Explicit Device Tree property realtek,supported-pon-modes
+	let dt_modes = parse_mode_list(readfile('/sys/firmware/devicetree/base/soc/pon@4f5500000/realtek,supported-pon-modes'), '\0');
+	if (dt_modes != null)
+		return build_optical_caps(true, 'dt', bosa_model, board_id, 'custom', null, null, dt_modes, null);
+
+	// 3. Semtech BOSA hardware chip identity
+	let bosa_key = bosa_model ? BOSA_OPTICS_MAP[uc(bosa_model)] : null;
+	if (bosa_key && OPTICS_PROFILES[bosa_key]) {
+		let p = OPTICS_PROFILES[bosa_key];
+		return build_optical_caps(true, 'bosa', bosa_model, board_id,
+			p.optics_class, p.wavelength, p.rate_profile, p.supported_modes, p.unsupported_reasons);
+	}
+
+	// 4. Known RTL9617C board optical front-end profile (e.g. A2H module without A0h MSA)
+	let board_key = board_id ? BOARD_OPTICS_MAP[lc(board_id)] : null;
+	if (board_key && OPTICS_PROFILES[board_key]) {
+		let p = OPTICS_PROFILES[board_key];
+		return build_optical_caps(true, 'board', bosa_model, board_id,
+			p.optics_class, p.wavelength, p.rate_profile, p.supported_modes, p.unsupported_reasons);
+	}
+
+	// 5. Unknown hardware: fail-open so future boards are never locked out
+	return build_optical_caps(false, 'unknown', bosa_model, board_id,
+		'unknown', null, null, ALL_PON_MODES, null);
+}
+
 function as_int(val) {
 	return type(val) == 'int' ? val : null;
 }
@@ -697,6 +853,7 @@ const methods = {
 		call: function() {
 			const device = '/sys/bus/platform/devices/4f5500000.pon/';
 			const data_path = readfile(device + 'data_path');
+			const bosa_info = parse_fields(readfile(device + 'bosa'));
 			const links = link_details();
 			const ports = network_ports(links);
 			const wifi_info = wireless_summary();
@@ -714,7 +871,8 @@ const methods = {
 				omci: omci_status(),
 				state: parse_fields(readfile(device + 'state')),
 				serdes: parse_fields(readfile(device + 'serdes')),
-				bosa: parse_fields(readfile(device + 'bosa')),
+				bosa: bosa_info,
+				optical_capabilities: optical_capabilities(device, bosa_info),
 				mac: parse_fields(readfile(device + 'mac')),
 				mpcp: parse_fields(readfile(device + 'mpcp')),
 				traffic: parse_fields(readfile(device + 'traffic')),

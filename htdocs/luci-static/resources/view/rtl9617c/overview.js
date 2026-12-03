@@ -31,7 +31,10 @@ return view.extend({
 					ui.tile(_('Optical Temperature'), status.temperature(pon.transceiver), _('From A2h 0x60/0x61')),
 					ui.tile(_('Rx / Tx Power'), status.power((pon.transceiver || {}).rx_power_raw) + ' / ' + status.power((pon.transceiver || {}).tx_power_raw), 'A2h 0x66~0x69'),
 					ui.tile(_('Optical TX'), optical.tx_disabled == null ? _('Not provided') : optical.tx_disabled === '1' ? _('Shut Off') : _('Allowed'), _('A2h optical telemetry')),
-					ui.tile(_('Optical Calibration'), bosa.configured == null ? _('Not provided') : bosa.configured === '1' ? _('Configured') : _('Not Ready'), _('A2h module detected, DDMI available')),
+					ui.tile(_('Optical Calibration'), bosa.configured == null ? _('Not provided') : bosa.configured === '1' ? _('Configured') : _('Not Ready'),
+						bosa.model && bosa.model !== 'A2H' && bosa.model !== 'unknown'
+							? _('%s module detected, DDMI available').format(bosa.model)
+							: _('A2h module detected, DDMI available')),
 					ui.tile(_('Hardware Entropy'), ent.current, ent.availBits != null
 						? (ent.active ? _('Available entropy %s bits').format(ent.availBits) : _('Available entropy %s bits · Inactive fallback').format(ent.availBits))
 						: (ent.active ? _('Hardware TRNG active') : _('Hardware TRNG inactive')))
