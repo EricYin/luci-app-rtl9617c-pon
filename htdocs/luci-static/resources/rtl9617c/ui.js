@@ -85,7 +85,7 @@ function formatDiagValue(val) {
 }
 function diagnostics(data) {
 	data = data || {};
-	return ['service', 'state', 'serdes', 'optical', 'bosa', 'optical_capabilities', 'mac', 'activation', 'mpcp', 'oam_ports', 'omci', 'data_path', 'fec', 'traffic', 'deepq', 'fe', 'fe_resources', 'entropy', 'mtu_summary', 'puc', 'pdc', 'llids'].map(function(name) {
+	return ['service', 'state', 'serdes', 'optical', 'bosa', 'mac', 'activation', 'mpcp', 'oam_ports', 'omci', 'data_path', 'fec', 'traffic', 'deepq', 'fe', 'fe_resources', 'entropy', 'mtu_summary', 'puc', 'pdc', 'llids'].map(function(name) {
 		var entry = name === 'data_path' ? data.data_path_raw : data[name];
 		return '[' + name + ']\n' + (entry == null ? _('Not provided') : Array.isArray(entry) ? JSON.stringify(entry, null, 2) : typeof entry === 'object'
 			? Object.keys(entry).map(function(key) { return key + ': ' + formatDiagValue(entry[key]); }).join('\n') : entry);

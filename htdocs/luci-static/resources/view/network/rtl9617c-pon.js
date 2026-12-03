@@ -5,6 +5,7 @@
 'require uci';
 'require rtl9617c.status as status';
 
+var supportedModes = ['epon-d10g', 'xgpon'];
 var eponModes = ['epon', 'epon-d10g', 'epon-bi10g'];
 var ituModes = ['gpon', 'xgpon', 'xgspon'];
 
@@ -27,36 +28,12 @@ return view.extend({
 		s.tab('identity', _('ISP Authentication'), _('All authentication parameters are optional. Switching protocols only changes visible fields without clearing credentials for other protocols.'));
 		s.tab('wan', _('WAN Interface'));
 		s.tab('advanced', _('Advanced'));
-		var caps = status.opticalCaps(data[1]);
-		var savedMode = uci.get('pon', 'pon', 'mode') || '';
 		var o = s.taboption('link', form.Flag, 'enabled', _('Enable Optical Link'));
 		o.rmempty = false;
 		o = s.taboption('link', form.ListValue, 'mode', _('Line Protocol'));
-		caps.supportedModes.forEach(function(mode) {
-			if (status.modes[mode])
-				o.value(mode, status.modes[mode]);
-		});
-		if (savedMode && status.modes[savedMode] && !caps.isSupported(savedMode))
-			o.value(savedMode, _('%s (Unsupported by laser head)').format(status.modes[savedMode]));
+		supportedModes.forEach(function(mode) { o.value(mode, status.modes[mode]); });
 		o.rmempty = false;
-		o.validate = function(section, val) {
-			if (caps.detected && !caps.isSupported(val)) {
-				return _('%s is not physically supported by the onboard laser head (%s). Please select: %s.').format(
-					status.modes[val] || val,
-					caps.classLabel(),
-					caps.supportedModes.map(function(mode) { return status.modes[mode] || mode; }).join(' / ')
-				);
-			}
-			return true;
-		};
-		o.description = (caps.detected && caps.unsupportedModes.length)
-			? _('Only protocols physically supported by the onboard optical laser head are shown; the banner above shows the actual active protocol and does not change until applied.')
-			: _('Select according to your ISP line; the banner above shows the actual active protocol and does not change until applied.');
-		if (caps.detected) {
-			o = s.taboption('link', form.DummyValue, '_optical_caps', _('Laser Head Capability'));
-			o.rawhtml = true;
-			o.cfgvalue = function() { return status.opticalCapsView(caps, savedMode); };
-		}
+		o.description = _('Select according to your ISP line; the banner above shows the actual active protocol and does not change until applied.');
 		o = s.taboption('advanced', form.ListValue, 'omcc_version', _('OMCC Version'));
 		o.value('0xb0', _('0xb0 (Default)'));
 		o.value('0x86', _('0x86 (Compatibility)'));
