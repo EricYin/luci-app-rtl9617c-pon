@@ -33,14 +33,14 @@
 > Live capture on Youhua PT1500-H10 showing 10G EPON (Asymmetric) OLT registration, `-19.43 dBm / 3.44 dBm` optical power, optical calibration status, and `taurus-trng` 256-bit entropy:
 
 <div align="center">
-  <img src="docs/images/pon-status.png" alt="ONU Live Optical Link & DDMI Telemetry" width="95%" />
+  <img src="docs/images/en/pon-status.png" alt="ONU Live Optical Link & DDMI Telemetry" width="95%" />
 </div>
 
 ### 2. SoC Real-Time CPU Frequency, Hardware OPP Steps & Thermal Monitor
 > Live capture showing quad-core shared clock domain (`400 MHz – 1200 MHz`), active OPP step bar, governor selection, and live `cpu-thermal` readout:
 
 <div align="center">
-  <img src="docs/images/pon-cpu.png" alt="SoC CPU Frequency & Dynamic Scaling" width="95%" />
+  <img src="docs/images/en/pon-cpu.png" alt="SoC CPU Frequency & Dynamic Scaling" width="95%" />
 </div>
 
 ---
