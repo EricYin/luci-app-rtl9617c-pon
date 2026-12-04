@@ -10,12 +10,12 @@ msgstr ""
 "Content-Transfer-Encoding: 8bit\n"
 "Plural-Forms: nplurals=1; plural=0;\n"
 
-#: htdocs/luci-static/resources/view/system/rtl9617c-cpu.js:422
-msgid "\"Dynamic (schedutil, recommended)\" lets the kernel scheduler scale frequency by live load, dropping to 400 MHz when idle to stay cool and ramping to 1200 MHz under full load."
+#: htdocs/luci-static/resources/view/system/rtl9617c-cpu.js:436
+msgid "\"Fixed Frequency (userspace, default 1000 MHz)\" locks all cores at 1000 MHz for factory-grade stability across aged or lower-bin silicon."
 msgstr ""
 
-#: htdocs/luci-static/resources/view/system/rtl9617c-cpu.js:423
-msgid "\"Performance (performance)\" locks all cores at 1200 MHz; \"Fixed Frequency (userspace)\" lets you lock a specific hardware OPP."
+#: htdocs/luci-static/resources/view/system/rtl9617c-cpu.js:437
+msgid "\"Dynamic (schedutil)\" scales frequency by live load and \"Performance (performance)\" locks at 1200 MHz; frequencies above 1000 MHz depend on silicon quality — if unstable, stay at 1000 MHz or cap Maximum Frequency."
 msgstr ""
 
 #: htdocs/luci-static/resources/view/system/rtl9617c-cpu.js:274
@@ -512,8 +512,8 @@ msgstr ""
 msgid "Dynamic (schedutil)"
 msgstr ""
 
-#: htdocs/luci-static/resources/view/system/rtl9617c-cpu.js:16
-msgid "Dynamic (schedutil, recommended: cool at idle, scales to 1200 MHz under load)"
+#: htdocs/luci-static/resources/view/system/rtl9617c-cpu.js:17
+msgid "Dynamic (schedutil, scales with load up to configured max frequency)"
 msgstr ""
 
 #: htdocs/luci-static/resources/view/system/rtl9617c-cpu.js:254
@@ -671,8 +671,8 @@ msgstr ""
 msgid "Fixed Frequency (userspace)"
 msgstr ""
 
-#: htdocs/luci-static/resources/view/system/rtl9617c-cpu.js:21
-msgid "Fixed Frequency (userspace, manual target frequency)"
+#: htdocs/luci-static/resources/view/system/rtl9617c-cpu.js:16
+msgid "Fixed Frequency (userspace, default: 1000 MHz fixed for best stability)"
 msgstr ""
 
 #: htdocs/luci-static/resources/view/system/rtl9617c-cpu.js:309
@@ -1409,8 +1409,8 @@ msgstr ""
 msgid "Performance (performance)"
 msgstr ""
 
-#: htdocs/luci-static/resources/view/system/rtl9617c-cpu.js:17
-msgid "Performance (performance, locked at max 1200 MHz)"
+#: htdocs/luci-static/resources/view/system/rtl9617c-cpu.js:18
+msgid "Performance (performance, locked at max 1200 MHz; depends on silicon quality)"
 msgstr ""
 
 #: htdocs/luci-static/resources/view/rtl9617c/overview.js:45

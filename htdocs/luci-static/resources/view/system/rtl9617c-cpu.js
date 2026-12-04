@@ -13,12 +13,12 @@ var callStatus = rpc.declare({
 });
 
 var GOV_LABELS = {
-	schedutil: _('Dynamic (schedutil, recommended: cool at idle, scales to 1200 MHz under load)'),
-	performance: _('Performance (performance, locked at max 1200 MHz)'),
+	userspace: _('Fixed Frequency (userspace, default: 1000 MHz fixed for best stability)'),
+	schedutil: _('Dynamic (schedutil, scales with load up to configured max frequency)'),
+	performance: _('Performance (performance, locked at max 1200 MHz; depends on silicon quality)'),
 	ondemand: _('On-Demand (ondemand, scales dynamically with load)'),
 	conservative: _('Conservative (conservative, gradual frequency scaling)'),
-	powersave: _('Power Save (powersave, locked at minimum frequency)'),
-	userspace: _('Fixed Frequency (userspace, manual target frequency)')
+	powersave: _('Power Save (powersave, locked at minimum frequency)')
 };
 
 var GOV_SHORT = {
@@ -284,7 +284,8 @@ return view.extend({
 			govNote.textContent = _('%d OPP steps supported (%s ~ %s) · %d governors available%s.').format(availKhz.length, frequency(Number(minOpp)), frequency(maxOppKhz), availGovs.length, vsfcText);
 
 			var cfgFreq = uci.get('system', 'cpu', 'frequency');
-			var defaultGov = (!cfgFreq && availGovs.indexOf('schedutil') >= 0) ? 'schedutil' : 'userspace';
+			var defaultGov = 'userspace';
+			var defaultFreqKhz = availKhz.indexOf(1000000) >= 0 ? 1000000 : (availKhz.length ? Number(availKhz[0]) : null);
 			var cfgGov = uci.get('system', 'cpu', 'governor') || defaultGov;
 			var cfgMin = uci.get('system', 'cpu', 'min_freq');
 			var cfgMax = uci.get('system', 'cpu', 'max_freq');
@@ -305,15 +306,16 @@ return view.extend({
 				stateKpi.textContent = _('Differs from saved config');
 				stateNote.textContent = _('Saved governor is %s, active is %s; click "Save & Apply" below to apply.').format(cfgGov, gov);
 			} else if (cfgGov === 'userspace') {
-				if (!cfgFreq) {
+				var expectFreq = cfgFreq ? Number(cfgFreq) : defaultFreqKhz;
+				if (!expectFreq) {
 					setBadge(stateBadge, _('Unconfigured'), 'warn');
 					stateKpi.textContent = _('No target frequency set');
 					stateNote.textContent = _('Select a target fixed frequency below and click "Save & Apply".');
-				} else if (Number(cfgFreq) !== Number(nc.current_khz) ||
+				} else if (expectFreq !== Number(nc.current_khz) ||
 					(nc.setspeed_khz != null && Number(nc.setspeed_khz) !== Number(nc.current_khz))) {
 					setBadge(stateBadge, _('Mismatch'), 'warn');
 					stateKpi.textContent = _('Target differs from actual');
-					stateNote.textContent = _('Target %s, actual %s; please re-apply or check logs.').format(frequency(Number(cfgFreq)), frequency(nc.current_khz));
+					stateNote.textContent = _('Target %s, actual %s; please re-apply or check logs.').format(frequency(expectFreq), frequency(nc.current_khz));
 				} else {
 					setBadge(stateBadge, _('Applied'), 'good');
 					stateKpi.textContent = _('Fixed frequency active');
@@ -383,10 +385,12 @@ return view.extend({
 		s.anonymous = true;
 		s.addremove = false;
 
+		var defaultFixedOpp = availKhz.indexOf(1000000) >= 0 ? '1000000' : (availKhz.length ? String(availKhz[0]) : '1000000');
+
 		var o = s.option(form.ListValue, 'governor', _('Governor'));
-		o.default = availGovs.indexOf('schedutil') >= 0 ? 'schedutil' : 'userspace';
+		o.default = 'userspace';
 		o.rmempty = false;
-		var preferredOrder = ['schedutil', 'performance', 'ondemand', 'conservative', 'powersave', 'userspace'];
+		var preferredOrder = ['userspace', 'schedutil', 'ondemand', 'conservative', 'powersave', 'performance'];
 		preferredOrder.forEach(function(g) {
 			if (availGovs.indexOf(g) >= 0)
 				o.value(g, GOV_LABELS[g] || g);
@@ -398,6 +402,7 @@ return view.extend({
 
 		o = s.option(form.ListValue, 'frequency', _('Target Fixed Frequency'));
 		o.depends('governor', 'userspace');
+		o.default = defaultFixedOpp;
 		o.rmempty = false;
 		availKhz.forEach(function(khz) { o.value(String(khz), frequency(khz)); });
 
@@ -406,13 +411,15 @@ return view.extend({
 		o.depends('governor', 'ondemand');
 		o.depends('governor', 'conservative');
 		o.default = minOpp;
+		o.rmempty = false;
 		availKhz.forEach(function(khz) { o.value(String(khz), frequency(khz)); });
 
 		o = s.option(form.ListValue, 'max_freq', _('Maximum Frequency'));
 		o.depends('governor', 'schedutil');
 		o.depends('governor', 'ondemand');
 		o.depends('governor', 'conservative');
-		o.default = maxOpp;
+		o.default = defaultFixedOpp;
+		o.rmempty = false;
 		availKhz.forEach(function(khz) { o.value(String(khz), frequency(khz)); });
 		o.validate = function(section_id, value) {
 			var minVal = Number(this.section.formvalue(section_id, 'min_freq'));
@@ -429,8 +436,8 @@ return view.extend({
 		var guideCard = makeCard(_('What Is This? (CPU Governor & Selection Guide)'),
 			E('span', { class: 'rc-badge' }, [_('Guide')]),
 			[E('ul', { class: 'rc-note', style: 'margin:0;padding-left:18px;line-height:1.8' }, [
-				E('li', {}, [_('"Dynamic (schedutil, recommended)" lets the kernel scheduler scale frequency by live load, dropping to 400 MHz when idle to stay cool and ramping to 1200 MHz under full load.')]),
-				E('li', {}, [_('"Performance (performance)" locks all cores at 1200 MHz; "Fixed Frequency (userspace)" lets you lock a specific hardware OPP.')]),
+				E('li', {}, [_('"Fixed Frequency (userspace, default 1000 MHz)" locks all cores at 1000 MHz for factory-grade stability across aged or lower-bin silicon.')]),
+				E('li', {}, [_('"Dynamic (schedutil)" scales frequency by live load and "Performance (performance)" locks at 1200 MHz; frequencies above 1000 MHz depend on silicon quality — if unstable, stay at 1000 MHz or cap Maximum Frequency.')]),
 				E('li', {}, [_('All four Cortex-A55 cores share a single clock domain; the live frequency bar and OPP strip below update every 2 seconds.')])
 			])]);
 

@@ -31,12 +31,9 @@ apply() {
 	read -r hw_max < "$POLICY/cpuinfo_max_freq" || hw_max=""
 
 	if [ -z "$governor" ]; then
-		if [ -n "$frequency" ]; then
-			governor="userspace"
-		elif freq_in_list "schedutil" "$avail_gov"; then
-			governor="schedutil"
-		else
-			governor="userspace"
+		governor="userspace"
+		if [ -z "$frequency" ] && freq_in_list "1000000" "$available"; then
+			frequency="1000000"
 		fi
 	fi
 
@@ -45,17 +42,23 @@ apply() {
 		return 1
 	fi
 
-	# Widen bounds first so subsequent min/max/setspeed writes never hit EINVAL.
-	[ -n "$hw_min" ] && printf '%s\n' "$hw_min" > "$POLICY/scaling_min_freq" 2>/dev/null
-	[ -n "$hw_max" ] && printf '%s\n' "$hw_max" > "$POLICY/scaling_max_freq" 2>/dev/null
-
 	if [ "$governor" = "userspace" ]; then
-		[ -n "$frequency" ] || return 0
+		if [ -z "$frequency" ]; then
+			if freq_in_list "1000000" "$available"; then
+				frequency="1000000"
+			else
+				printf 'userspace\n' > "$POLICY/scaling_governor" || return 1
+				return 0
+			fi
+		fi
 		if ! freq_in_list "$frequency" "$available"; then
 			logger -t rtl9617c-cpu "unsupported frequency: $frequency kHz"
 			return 1
 		fi
+		# Switch to userspace first so widening bounds never triggers a transient 1200 MHz spike.
 		printf 'userspace\n' > "$POLICY/scaling_governor" || return 1
+		[ -n "$hw_min" ] && printf '%s\n' "$hw_min" > "$POLICY/scaling_min_freq" 2>/dev/null
+		[ -n "$hw_max" ] && printf '%s\n' "$hw_max" > "$POLICY/scaling_max_freq" 2>/dev/null
 		printf '%s\n' "$frequency" > "$POLICY/scaling_setspeed" || return 1
 
 		read -r current < "$POLICY/cpuinfo_cur_freq" || return 1
@@ -66,6 +69,22 @@ apply() {
 		return 0
 	fi
 
+	[ -n "$min_freq" ] || min_freq="$hw_min"
+	[ -n "$max_freq" ] || max_freq="$hw_max"
+	if [ -n "$min_freq" ] && [ -n "$max_freq" ] && [ "$min_freq" -gt "$max_freq" ]; then
+		min_freq="$max_freq"
+	fi
+
+	# Lower min bound first, then clamp max/min before activating dynamic governors
+	# so the CPU never briefly overshoots max_freq during governor transitions.
+	[ -n "$hw_min" ] && printf '%s\n' "$hw_min" > "$POLICY/scaling_min_freq" 2>/dev/null
+	if [ -n "$max_freq" ] && freq_in_list "$max_freq" "$available"; then
+		printf '%s\n' "$max_freq" > "$POLICY/scaling_max_freq" || return 1
+	fi
+	if [ -n "$min_freq" ] && freq_in_list "$min_freq" "$available"; then
+		printf '%s\n' "$min_freq" > "$POLICY/scaling_min_freq" || return 1
+	fi
+
 	printf '%s\n' "$governor" > "$POLICY/scaling_governor" || return 1
 
 	# Dampen rapid CPLL transitions under dynamic governors.
@@ -73,18 +92,6 @@ apply() {
 		for rl in "$POLICY/schedutil/rate_limit_us" /sys/devices/system/cpu/cpufreq/schedutil/rate_limit_us; do
 			[ -w "$rl" ] && printf '100000\n' > "$rl" 2>/dev/null
 		done
-	fi
-
-	[ -n "$min_freq" ] || min_freq="$hw_min"
-	[ -n "$max_freq" ] || max_freq="$hw_max"
-	if [ -n "$min_freq" ] && [ -n "$max_freq" ] && [ "$min_freq" -gt "$max_freq" ]; then
-		min_freq="$max_freq"
-	fi
-	if [ -n "$max_freq" ] && freq_in_list "$max_freq" "$available"; then
-		printf '%s\n' "$max_freq" > "$POLICY/scaling_max_freq" || return 1
-	fi
-	if [ -n "$min_freq" ] && freq_in_list "$min_freq" "$available"; then
-		printf '%s\n' "$min_freq" > "$POLICY/scaling_min_freq" || return 1
 	fi
 }
 

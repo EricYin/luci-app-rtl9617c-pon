@@ -11,13 +11,13 @@ msgstr ""
 "Content-Transfer-Encoding: 8bit\n"
 "Plural-Forms: nplurals=1; plural=0;\n"
 
-#: htdocs/luci-static/resources/view/system/rtl9617c-cpu.js:422
-msgid "\"Dynamic (schedutil, recommended)\" lets the kernel scheduler scale frequency by live load, dropping to 400 MHz when idle to stay cool and ramping to 1200 MHz under full load."
-msgstr "「动态调频 (schedutil，推荐)」由内核调度器按实时负载自动升降频，空闲回落至 400 MHz 降温省电，满载瞬时拉升至 1200 MHz。"
+#: htdocs/luci-static/resources/view/system/rtl9617c-cpu.js:436
+msgid "\"Fixed Frequency (userspace, default 1000 MHz)\" locks all cores at 1000 MHz for factory-grade stability across aged or lower-bin silicon."
+msgstr "「固定频率 (userspace，默认 1000 MHz)」将四核锁定在 1000 MHz 原厂稳定频点，避免老化或体质较弱的机器冲频死机。"
 
-#: htdocs/luci-static/resources/view/system/rtl9617c-cpu.js:423
-msgid "\"Performance (performance)\" locks all cores at 1200 MHz; \"Fixed Frequency (userspace)\" lets you lock a specific hardware OPP."
-msgstr "「性能模式 (performance)」全程锁定 1200 MHz 最高频；「固定频率 (userspace)」可手动指定单个硬件频点。"
+#: htdocs/luci-static/resources/view/system/rtl9617c-cpu.js:437
+msgid "\"Dynamic (schedutil)\" scales frequency by live load and \"Performance (performance)\" locks at 1200 MHz; frequencies above 1000 MHz depend on silicon quality — if unstable, stay at 1000 MHz or cap Maximum Frequency."
+msgstr "「动态调频 (schedutil)」按负载自动升降频，「性能模式 (performance)」锁定 1200 MHz；高于 1000 MHz 取决于芯片体质，如不稳定请保持 1000 MHz 或调低最高频率上限。"
 
 #: htdocs/luci-static/resources/view/system/rtl9617c-cpu.js:274
 msgid "%d OPP steps supported (%s ~ %s) · %d governors available%s."
@@ -513,9 +513,9 @@ msgstr "丢包 RX / TX"
 msgid "Dynamic (schedutil)"
 msgstr "动态调频 (schedutil)"
 
-#: htdocs/luci-static/resources/view/system/rtl9617c-cpu.js:16
-msgid "Dynamic (schedutil, recommended: cool at idle, scales to 1200 MHz under load)"
-msgstr "动态调频 (schedutil，推荐：空闲降温、满载自动 1200 MHz)"
+#: htdocs/luci-static/resources/view/system/rtl9617c-cpu.js:17
+msgid "Dynamic (schedutil, scales with load up to configured max frequency)"
+msgstr "动态调频 (schedutil，按负载在设定的上下限区间升降频)"
 
 #: htdocs/luci-static/resources/view/system/rtl9617c-cpu.js:254
 msgid "Dynamic Scaling"
@@ -672,9 +672,9 @@ msgstr "首包建流写入 FE · 代理/未卸载慢路径"
 msgid "Fixed Frequency (userspace)"
 msgstr "固定频率 (userspace)"
 
-#: htdocs/luci-static/resources/view/system/rtl9617c-cpu.js:21
-msgid "Fixed Frequency (userspace, manual target frequency)"
-msgstr "固定频率 (userspace，手动锁定目标频率)"
+#: htdocs/luci-static/resources/view/system/rtl9617c-cpu.js:16
+msgid "Fixed Frequency (userspace, default: 1000 MHz fixed for best stability)"
+msgstr "固定频率 (userspace，默认：1000 MHz 定频，稳定优先)"
 
 #: htdocs/luci-static/resources/view/system/rtl9617c-cpu.js:309
 msgid "Fixed frequency active"
@@ -1410,9 +1410,9 @@ msgstr "待应用"
 msgid "Performance (performance)"
 msgstr "性能模式 (performance)"
 
-#: htdocs/luci-static/resources/view/system/rtl9617c-cpu.js:17
-msgid "Performance (performance, locked at max 1200 MHz)"
-msgstr "性能模式 (performance，锁定最高频 1200 MHz)"
+#: htdocs/luci-static/resources/view/system/rtl9617c-cpu.js:18
+msgid "Performance (performance, locked at max 1200 MHz; depends on silicon quality)"
+msgstr "性能模式 (performance，锁定最高频 1200 MHz，依赖芯片体质)"
 
 #: htdocs/luci-static/resources/view/rtl9617c/overview.js:45
 msgid "Physical Ports & Cumulative Traffic"
