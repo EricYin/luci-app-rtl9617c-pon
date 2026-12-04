@@ -2398,3 +2398,51 @@ msgstr "高级网络接口"
 
 msgid "Hardware Offload Settings"
 msgstr "硬件加速与卸载"
+
+#: htdocs/luci-static/resources/rtl9617c/ui.js
+msgid "OLT Vendor"
+msgstr "OLT 厂商"
+
+#: htdocs/luci-static/resources/rtl9617c/ui.js
+msgid "OLT Equipment ID"
+msgstr "OLT 设备型号"
+
+#: htdocs/luci-static/resources/rtl9617c/ui.js
+msgid "OLT Version"
+msgstr "OLT 版本"
+
+#: htdocs/luci-static/resources/rtl9617c/ui.js
+msgid "Not reported"
+msgstr "未上报"
+
+#: htdocs/luci-static/resources/rtl9617c/ui.js
+msgid "Huawei"
+msgstr "华为"
+
+#: htdocs/luci-static/resources/rtl9617c/ui.js
+msgid "ZTE"
+msgstr "中兴"
+
+#: htdocs/luci-static/resources/rtl9617c/ui.js
+msgid "Nokia"
+msgstr "诺基亚"
+
+#: htdocs/luci-static/resources/rtl9617c/ui.js
+msgid "Cisco"
+msgstr "思科"
+
+#: htdocs/luci-static/resources/rtl9617c/ui.js
+msgid "Sumitomo"
+msgstr "住友"
+
+#: htdocs/luci-static/resources/rtl9617c/ui.js
+msgid "Broadcom"
+msgstr "博通"
+
+#: htdocs/luci-static/resources/rtl9617c/ui.js
+msgid "HiSilicon"
+msgstr "海思"
+
+#: htdocs/luci-static/resources/rtl9617c/ui.js
+msgid "FiberHome"
+msgstr "烽火"

@@ -43,6 +43,23 @@ function services(data, multicastOnly) {
 		]));
 	})) : note(multicastOnly ? _('No OMCI multicast channels obtained yet. This does not mean IPTV is unavailable on the line; check EPON services and local VLANs in Interfaces.') : _('No OMCI GEM service channels to display yet. EPON uses LLIDs instead of GEM.'));
 }
+function oltVendorName(omci) {
+	var id = String((omci && omci.olt_vendor) || '').replace(/_/g, ' ').trim();
+	if (!id || id === '-') return _('Not reported');
+	var names = {
+		HWTC: _('Huawei'),
+		ZTEG: _('ZTE'),
+		ALCL: _('Nokia'),
+		CSNT: _('Cisco'),
+		SCOM: _('Sumitomo'),
+		BCNT: _('Broadcom'),
+		HISI: _('HiSilicon'),
+		FBER: _('FiberHome'),
+		FHTT: _('FiberHome')
+	};
+	return names[id] ? names[id] + ' (' + id + ')' : id;
+}
+
 function authentication(data) {
 	var mode = (data.serdes || {}).mode;
 	if (!status.modes[mode]) return note(_('Line protocol not ready; authentication status unavailable.'));
@@ -54,6 +71,9 @@ function authentication(data) {
 			[_('Activation State'), status.value(mac.activation)], ['ONU-ID', status.value(mode === 'gpon' ? mac.onu_id : activation.omcc_onu_id)],
 			[_('OMCI Status'), status.badge(live ? _('Valid') : _('Unavailable'), live ? 'good' : 'danger')],
 			[_('OLT LOID Auth'), auth],
+			[_('OLT Vendor'), status.value(oltVendorName(omci))],
+			[_('OLT Equipment ID'), status.value(omci.olt_equipment && omci.olt_equipment !== '-' ? String(omci.olt_equipment).replace(/_/g, ' ') : _('Not reported'))],
+			[_('OLT Version'), status.value(omci.olt_version && omci.olt_version !== '-' ? String(omci.olt_version).replace(/_/g, ' ') : _('Not reported'))],
 			[_('Service Paths'), status.value(path.paths)], [_('OMCI RX / TX'), status.value(omci.rx) + ' / ' + status.value(omci.tx)],
 			[_('OMCI Error Code'), status.value(omci.error)], [_('Service Error Code'), status.value(path.error)]
 		]), note(_('O5 means the optical link is activated; service usability still depends on OLT provisioning and WAN configuration.'))]);

@@ -2397,3 +2397,51 @@ msgstr ""
 
 msgid "Hardware Offload Settings"
 msgstr ""
+
+#: htdocs/luci-static/resources/rtl9617c/ui.js
+msgid "OLT Vendor"
+msgstr ""
+
+#: htdocs/luci-static/resources/rtl9617c/ui.js
+msgid "OLT Equipment ID"
+msgstr ""
+
+#: htdocs/luci-static/resources/rtl9617c/ui.js
+msgid "OLT Version"
+msgstr ""
+
+#: htdocs/luci-static/resources/rtl9617c/ui.js
+msgid "Not reported"
+msgstr ""
+
+#: htdocs/luci-static/resources/rtl9617c/ui.js
+msgid "Huawei"
+msgstr ""
+
+#: htdocs/luci-static/resources/rtl9617c/ui.js
+msgid "ZTE"
+msgstr ""
+
+#: htdocs/luci-static/resources/rtl9617c/ui.js
+msgid "Nokia"
+msgstr ""
+
+#: htdocs/luci-static/resources/rtl9617c/ui.js
+msgid "Cisco"
+msgstr ""
+
+#: htdocs/luci-static/resources/rtl9617c/ui.js
+msgid "Sumitomo"
+msgstr ""
+
+#: htdocs/luci-static/resources/rtl9617c/ui.js
+msgid "Broadcom"
+msgstr ""
+
+#: htdocs/luci-static/resources/rtl9617c/ui.js
+msgid "HiSilicon"
+msgstr ""
+
+#: htdocs/luci-static/resources/rtl9617c/ui.js
+msgid "FiberHome"
+msgstr ""
