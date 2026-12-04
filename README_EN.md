@@ -20,7 +20,7 @@
 ## ✨ Key Highlights
 
 - **🔬 Instrument-Grade BOSA DDMI Telemetry**: Reads A2h optical transceiver registers live with 5-second auto-refresh — RX/TX optical power (dBm), laser bias current (mA), supply voltage (V), optical module temperature (°C), and TX/LOS alarms.
-- **🧩 All-in-One ONU Provisioning Suite**: Clean 6-page ONU menu covering Status, Hardware Identity, Line & Authentication (EPON / 10G EPON / GPON / XG-PON / XGS-PON + LOID/SN/MAC), Internet setup, IPTV & Multicast, and deep protocol Diagnostics.
+- **🧩 All-in-One ONU Provisioning Suite**: Clean 6-page ONU menu covering Status, Hardware Identity, Line & Authentication (10G EPON Asymmetric / XG-PON + LOID/SN/MAC), Internet setup, IPTV & Multicast, and deep protocol Diagnostics.
 - **⚡ Hardware Offload & Silicon Resource Visibility**: Live telemetry for L2/L3 FE hardware flow tables, NAT/FDB utilization, DeepQ buffers, hardware TRNG (`taurus-trng` 256-bit), Baby Jumbo MTU, and PE0/PE1 coprocessor activity.
 - **🌡️ SoC Dynamic CPU Frequency & Thermal Control**: Dedicated `System → CPU Frequency` UI supporting `schedutil` / `ondemand` / `performance` / `powersave` / `conservative` / `userspace`, live OPP progress indicator, time-in-state stats, and on-die `cpu-thermal` monitoring.
 - **🎨 Native Dark / Light & Mobile Theme Support**: First-class styling for Argon (Dark/Light), Vantage, and Bootstrap with full English and Simplified Chinese translations.
@@ -50,8 +50,8 @@
 | LuCI Menu Path | Page | Highlights |
 | :--- | :--- | :--- |
 | `ONU → Status` | Optical & Offload Overview | Active protocol, O5/OAM registration, A2h DDMI telemetry, L2/L3 FE offload, port speeds, PE & TRNG summary |
-| `ONU → Hardware Identity` | Hardware Identity | Factory MAC, GPON SN, BOSA identity, and calibration verification |
-| `ONU → Line & Authentication` | Protocol & LOID Config | Switch EPON / 10G EPON / GPON / XG-PON / XGS-PON and configure LOID / Password / SN |
+| `ONU → Hardware Identity` | Hardware Identity | Factory MAC, ITU-T SN, BOSA identity, and calibration verification |
+| `ONU → Line & Authentication` | Protocol & LOID Config | Switch between 10G EPON (Asymmetric) / XG-PON and configure LOID / Password / SN |
 | `ONU → Internet` | WAN Setup Guide | Simplified bridge / PPPoE and VLAN binding |
 | `ONU → IPTV & Multicast` | IPTV & IGMP | VLAN passthrough, IGMP snooping, and hardware multicast integration |
 | `ONU → Diagnostics` | Protocol Diagnostics | Inspect raw OAM / OMCI session state, PUC / PDC / LLID tables, and fault counters |

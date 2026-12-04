@@ -50,8 +50,8 @@
 | 菜单路径 | 页面名称 | 核心能力 |
 | :--- | :--- | :--- |
 | `ONU → 状态` | 光链路与硬件总览 | 协议识别、O5 / OAM 认证状态、A2h 光功率 DDMI、L2/L3 FE 硬件转发、网口速率、PE 与熵源概览 |
-| `ONU → 硬件身份` | 硬件身份与校准 | 出厂 MAC、GPON SN、BOSA 型号识别与硬件只读身份核验 |
-| `ONU → 线路与认证` | 协议与 LOID 认证 | 一键切换 EPON / 10G EPON / GPON / XG-PON / XGS-PON，配置 LOID、Password 与 SN |
+| `ONU → 硬件身份` | 硬件身份与校准 | 出厂 MAC、ITU-T SN、BOSA 型号识别与硬件只读身份核验 |
+| `ONU → 线路与认证` | 协议与 LOID 认证 | 切换 10G EPON（非对称）/ XG-PON，配置 LOID、Password 与 SN |
 | `ONU → 上网配置` | 宽带接口引导 | 直观管理桥接 / PPPoE 拨号、VLAN ID 与上行接口绑定 |
 | `ONU → IPTV 与组播` | IPTV 组播加速 | VLAN 透传、IGMP Snooping 与硬件组播转发状态联动 |
 | `ONU → 网络诊断` | 深度协议诊断 | 查看原始 OAM / OMCI 报文会话、PUC / PDC / LLID 表项与故障排错信息 |
