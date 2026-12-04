@@ -2065,3 +2065,336 @@ msgstr "无线快路径：射频 ↔ PE0/PE1(WFO) ↔ NI ↔ FE ↔ PON"
 
 msgid "Wired PE Path: LAN ↔ NI ↔ FE / PE0·PE1(Offload) ↔ PON"
 msgstr "有线 PE 协同路径：LAN ↔ NI ↔ FE / PE0·PE1(卸载) ↔ PON"
+
+msgid "Blocked by WAN Idle Drop"
+msgstr "被 WAN 空闲丢弃拦截"
+
+msgid "HW Replication Ready"
+msgstr "硬件复制已就绪"
+
+msgid "MCE Table Pending"
+msgstr "MCE 硬件表待激活"
+
+msgid "Software Forwarding"
+msgstr "软件转发"
+
+msgid "Not Installed"
+msgstr "未安装"
+
+msgid "%d routes · %d HW flows"
+msgstr "%d 条路由 · %d 条硬卸载流"
+
+msgid "Kernel L3 offload not loaded"
+msgstr "内核未加载 L3 硬组播卸载"
+
+msgid "In %s · Out %s · Drop %s"
+msgstr "入 %s · 出 %s · 丢弃 %s"
+
+msgid "Not ready"
+msgstr "未就绪"
+
+msgid "Hardware Multicast (mcast_hw)"
+msgstr "硬件组播开关 (mcast_hw)"
+
+msgid "Enabled (ASIC MCE)"
+msgstr "已开启 (ASIC MCE)"
+
+msgid "NI_HV_MCE Hardware Counter"
+msgstr "NI_HV_MCE 硬件复制计数"
+
+msgid "L2 Bridge Groups (MDB)"
+msgstr "L2 桥接组播组 (MDB)"
+
+msgid "%d groups"
+msgstr "%d 组"
+
+msgid "L3 Multicast Offload (ipmr)"
+msgstr "L3 组播路由硬卸载 (ipmr)"
+
+msgid "omcproxy Service"
+msgstr "omcproxy 代理服务"
+
+msgid "WAN idle multicast drop (CLS slot 111) is active and will drop incoming IPTV streams. Re-apply IPTV settings below or disable it in:"
+msgstr "WAN 空闲组播丢弃规则（CLS 111）当前处于开启状态，会直接拦截下联 IPTV 组播流。在下方应用 IPTV 配置会自动关闭该规则，也可手动关闭："
+
+msgid "Network → Hardware Offload"
+msgstr "网络 → 硬件加速与卸载"
+
+msgid "Host fallback"
+msgstr "本机监听回退 CPU"
+
+msgid "Non-NI port fallback"
+msgstr "非 NI 端口(如 Wi-Fi)回退 CPU"
+
+msgid "Active Hardware Multicast Streams & MDB (%d)"
+msgstr "当前活跃硬件组播流与 MDB (%d)"
+
+msgid "Stream / Group"
+msgstr "数据流 / 组播组"
+
+msgid "Route / State"
+msgstr "转发路径 / 状态"
+
+msgid "MCE / Egress Ports"
+msgstr "MCE / 出口端口"
+
+msgid "Hardware Stats"
+msgstr "硬件计数"
+
+msgid "Hardware Multicast Engine"
+msgstr "硬件组播加速引擎"
+
+msgid "Forwarding Engine"
+msgstr "转发引擎"
+
+msgid "LAN Output"
+msgstr "下联输出"
+
+msgid "Manual / Native Interfaces Only"
+msgstr "未启用向导 · 由原生网络接口手动管理"
+
+msgid "Dedicated STB Ports"
+msgstr "IPTV 机顶盒专用口"
+
+msgid "Select port(s)"
+msgstr "请选择端口"
+
+msgid "Single-Line Trunk (br-lan intact)"
+msgstr "单线复用 VLAN（br-lan 上网不受影响）"
+
+msgid "LAN Multicast (No VLAN Needed)"
+msgstr "内网全终端直看（免 VLAN）"
+
+msgid "PON Uplink"
+msgstr "PON 上联"
+
+msgid "Auto / Unchanged"
+msgstr "自动 / 不修改"
+
+msgid "(IPTV Common)"
+msgstr "（IPTV 常用）"
+
+msgid "e.g. 43 / 85 / 3964 / 4000"
+msgstr "例如 43 / 85 / 3964 / 4000"
+
+msgid "e.g. 85 / 4000"
+msgstr "例如 85 / 4000"
+
+msgid "Please enter a valid Upstream IPTV VLAN ID (1-4094)."
+msgstr "请输入有效的上联 IPTV VLAN ID（1–4094）。"
+
+msgid "Upstream IPTV VLAN (%d) conflicts with Internet WAN (%s)."
+msgstr "上联 IPTV VLAN（%d）与当前上网 WAN 接口（%s）冲突。"
+
+msgid "Select at least one dedicated LAN port for IPTV."
+msgstr "请至少选择一个 IPTV 专用 LAN 口。"
+
+msgid "At least one LAN port must remain in br-lan to prevent management lockout."
+msgstr "br-lan 必须至少保留 1 个 LAN 口，以防管理失联。"
+
+msgid "Select at least one LAN port for single-line multiplexing."
+msgstr "请至少选择一个用于单线复用的 LAN 口。"
+
+msgid "Please enter a valid Downstream Single-Line VLAN ID (1-4094)."
+msgstr "请输入有效的下联单线复用 VLAN ID（1–4094）。"
+
+msgid "Static IPv4 address must use CIDR format (e.g. 10.254.254.2/30)."
+msgstr "静态 IPv4 地址必须使用 CIDR 格式（例如 10.254.254.2/30）。"
+
+msgid "Please enter the IPTV PPPoE username."
+msgstr "请输入 IPTV PPPoE 拨号账号。"
+
+msgid "Applying IPTV configuration and reloading network services..."
+msgstr "正在应用 IPTV 配置并重载网络服务..."
+
+msgid "Failed to apply IPTV configuration."
+msgstr "应用 IPTV 配置失败。"
+
+msgid "Managed IPTV configuration cleared and LAN ports restored."
+msgstr "已清除向导托管的 IPTV 配置并还原 LAN 口。"
+
+msgid "IPTV configuration applied successfully."
+msgstr "IPTV 配置已成功应用。"
+
+msgid "RPC apply failed: %s"
+msgstr "RPC 应用失败：%s"
+
+msgid "Disabled / Manual"
+msgstr "未启用 / 手动"
+
+msgid "Native"
+msgstr "原生"
+
+msgid "Leave IPTV unconfigured here and manage VLANs/bridges manually in Interfaces."
+msgstr "不由此向导接管接口，保留原生接口管理中的手动配置。"
+
+msgid "Dedicated STB Port"
+msgstr "IPTV 专用口"
+
+msgid "Bridge PON IPTV directly to dedicated LAN port(s) for ISP set-top boxes (~0% CPU)."
+msgstr "将 PON IPTV 独立二层桥接至指定 LAN 口直连机顶盒（L2 硬件组播 ~0% CPU）。"
+
+msgid "Single-Line Multiplexing"
+msgstr "单线复用 VLAN"
+
+msgid "Keep Internet untagged on br-lan and add an IPTV VLAN tag on the same LAN cable (~0% CPU)."
+msgstr "同一根网线保留 br-lan 上网并叠加 IPTV VLAN 标签，适合接交换机/副路由（~0% CPU）。"
+
+msgid "LAN Fusion (L3 Proxy)"
+msgstr "内网融合代理"
+
+msgid "Use omcproxy + RTL9617C L3 multicast hardware offload so all LAN devices play multicast without VLAN (~0% CPU)."
+msgstr "配合 omcproxy 与 RTL9617C 三层组播硬卸载，内网电脑/电视/盒子免 VLAN 直看（~0% CPU）。"
+
+msgid "PON Uplink Tagging"
+msgstr "PON 上联标签模式"
+
+msgid "802.1Q Tagged VLAN (pon0.VID)"
+msgstr "802.1Q 携带 VLAN 标签 (pon0.VID)"
+
+msgid "Untagged Raw PON (pon0)"
+msgstr "裸口无标签 (Untagged pon0)"
+
+msgid "Current Internet WAN uses %s."
+msgstr "当前上网 WAN 使用 %s。"
+
+msgid "Select Untagged only if your ISP delivers IPTV without a VLAN tag (common on some EPON lines)."
+msgstr "仅当运营商无 VLAN 下发 IPTV 组播时选择裸口（部分 EPON 线路适用）。"
+
+msgid "Upstream IPTV VLAN ID"
+msgstr "上联 IPTV VLAN ID"
+
+msgid "Valid 1–4094; must differ from WAN VLAN %d."
+msgstr "范围 1–4094，不能与上网 WAN VLAN %d 冲突。"
+
+msgid "ISP-assigned IPTV VLAN ID (1–4094)."
+msgstr "运营商分配的 IPTV 业务 VLAN ID（1–4094）。"
+
+msgid "Upstream 802.1p Priority"
+msgstr "上联 802.1p 优先级"
+
+msgid "Optional CoS priority for upstream IGMP/DHCP/PPPoE frames."
+msgstr "可选：为上联 IGMP / DHCP / PPPoE 帧标记 802.1p CoS 优先级。"
+
+msgid "Dedicated IPTV LAN Port(s)"
+msgstr "IPTV 专用 LAN 口"
+
+msgid "Single-Line Multiplexing LAN Port(s)"
+msgstr "单线复用 LAN 口"
+
+msgid "Selected ports will be removed from br-lan and bridged exclusively to IPTV (keep at least 1 port in br-lan)."
+msgstr "选中的网口将从 br-lan 移出并专门桥接给 IPTV 机顶盒（br-lan 须至少保留 1 口）。"
+
+msgid "Selected ports remain in br-lan for untagged Internet while carrying tagged IPTV VLAN on the same wire."
+msgstr "选中的网口保留在 br-lan 正常上网，同时在同一根网线上叠加下联 IPTV VLAN。"
+
+msgid "Downstream Single-Line VLAN ID"
+msgstr "下联单线复用 VLAN ID"
+
+msgid "Same as Uplink"
+msgstr "同上联 VLAN"
+
+msgid "Set equal to Uplink VLAN for passthrough, or a custom VLAN ID for L3FE hardware VLAN translation."
+msgstr "与上联填相同值即透传；填不同值则由 L3FE 硬件自动做 VLAN 标签转换。"
+
+msgid "Downstream 802.1p Priority"
+msgstr "下联 802.1p 优先级"
+
+msgid "Optional 802.1p priority for downstream IPTV VLAN frames."
+msgstr "可选：为下联单线复用 IPTV VLAN 帧指定 802.1p 优先级。"
+
+msgid "omcproxy is not installed yet. Applying will prepare the IPTV uplink interface, fw4 multicast rules, and hardware offload; install the omcproxy package to activate IGMPv3/MLDv2 proxying."
+msgstr "系统尚未安装 omcproxy。点击应用将先自动配好 IPTV 上联接口、fw4 组播防火墙与硬件卸载开关，安装 omcproxy 后即可启用三层代理。"
+
+msgid "IPTV Uplink Protocol"
+msgstr "IPTV 上联协议"
+
+msgid "Static Private IP (No Auth / EPON Common)"
+msgstr "静态私网 IP（免认证 / EPON 常用）"
+
+msgid "DHCP / IPoE (Auto Obtain IP)"
+msgstr "DHCP / IPoE（自动获取专网 IP）"
+
+msgid "PPPoE Dial-Up"
+msgstr "PPPoE 拨号认证"
+
+msgid "Configured with defaultroute=0 & peerdns=0 so Internet routing is unaffected."
+msgstr "自动写入 defaultroute=0 与 peerdns=0，绝不影响主宽带默认路由与 DNS。"
+
+msgid "Static IPv4 / CIDR"
+msgstr "静态 IPv4 地址 / 掩码"
+
+msgid "Local source IP used by omcproxy when sending IGMP Join upstream."
+msgstr "供 omcproxy 向上游 OLT 发送 IGMP 加组报文时使用的本机源地址。"
+
+msgid "DHCP Option 60 (Vendor Class ID)"
+msgstr "DHCP Option 60（厂商标识 Vendor ID）"
+
+msgid "Optional, e.g. CTC / ISP vendor string"
+msgstr "选填，例如电信/联通要求鉴权的 Vendor 字符串"
+
+msgid "DHCP Option 12 (Hostname)"
+msgstr "DHCP Option 12（主机名）"
+
+msgid "IPTV PPPoE Username"
+msgstr "IPTV PPPoE 账号"
+
+msgid "IPTV PPPoE Password"
+msgstr "IPTV PPPoE 密码"
+
+msgid "Enable RTL9617C Hardware Multicast Replication (mcast_hw)"
+msgstr "启用 RTL9617C 硬件组播复制 (mcast_hw)"
+
+msgid "Offloads multicast video streams to L3FE Hash + NI_HV_MCE (~0% CPU) and automatically disables QoS v2 WAN idle multicast drop."
+msgstr "将组播视频流卸载到 L3FE Hash + NI_HV_MCE 硬件直出（~0% CPU），并自动关闭 QoS v2 的 WAN 空闲组播丢弃。"
+
+msgid "Enable IGMP Snooping on br-lan (Recommended)"
+msgstr "为 br-lan 开启 IGMP Snooping（强烈推荐）"
+
+msgid "Enable IGMP Snooping on br-iptv (Required for L2 HW MCE)"
+msgstr "为 br-iptv 开启 IGMP Snooping（L2 硬件组播必需）"
+
+msgid "Tracks per-port memberships via switchdev MDB so multicast replicates only to subscribed wired ports instead of flooding."
+msgstr "通过 switchdev MDB 按需追踪各端口加组状态，仅向点播端口硬件复制，避免全口泛洪。"
+
+msgid "Enable Bridge Multicast Querier"
+msgstr "启用网桥组播查询器"
+
+msgid "Sends periodic IGMP queries on br-iptv when the upstream OLT does not send queries."
+msgstr "当上游 OLT 不下发 IGMP 查询报文时，由本地 br-iptv 定期发送查询以维持 MDB 成员表。"
+
+msgid "Applying..."
+msgstr "正在应用..."
+
+msgid "Apply IPTV Configuration"
+msgstr "应用 IPTV 配置"
+
+msgid "Clear Managed IPTV & Restore Ports"
+msgstr "清除向导配置并还原网口"
+
+msgid "IPTV VLAN / Dedicated Port / Single-Line Multiplexing"
+msgstr "IPTV VLAN / 专用口 / 单线复用 / 内网融合配置"
+
+msgid "Dedicated Port"
+msgstr "专用口桥接"
+
+msgid "Single-Line VLAN"
+msgstr "单线复用 VLAN"
+
+msgid "L3 Proxy (omcproxy)"
+msgstr "内网融合 (omcproxy)"
+
+msgid "Fine-tune Linux bridge IGMP snooping and querier flags directly on any existing bridge device."
+msgstr "直接微调任意现有 Linux 网桥的 IGMP Snooping 与 Querier 开关。"
+
+msgid "Enable only if this bridge needs to send multicast queries locally (keep off on br-lan when using omcproxy)."
+msgstr "仅当该网桥需要本地发组播查询时开启（使用 omcproxy 时 br-lan 保持关闭即可）。"
+
+msgid "Configure IPTV VLAN passthrough, dedicated set-top box ports, single-line multiplexing, or L3 multicast proxy with RTL9617C hardware MCE offload."
+msgstr "一站式配置 IPTV VLAN 透传、机顶盒专用口、单线复用或三层组播代理，联动 RTL9617C 硬件 MCE 组播复制加速。"
+
+msgid "Network Interfaces"
+msgstr "高级网络接口"
+
+msgid "Hardware Offload Settings"
+msgstr "硬件加速与卸载"

@@ -2064,3 +2064,336 @@ msgstr ""
 
 msgid "Wired PE Path: LAN ↔ NI ↔ FE / PE0·PE1(Offload) ↔ PON"
 msgstr ""
+
+msgid "Blocked by WAN Idle Drop"
+msgstr ""
+
+msgid "HW Replication Ready"
+msgstr ""
+
+msgid "MCE Table Pending"
+msgstr ""
+
+msgid "Software Forwarding"
+msgstr ""
+
+msgid "Not Installed"
+msgstr ""
+
+msgid "%d routes · %d HW flows"
+msgstr ""
+
+msgid "Kernel L3 offload not loaded"
+msgstr ""
+
+msgid "In %s · Out %s · Drop %s"
+msgstr ""
+
+msgid "Not ready"
+msgstr ""
+
+msgid "Hardware Multicast (mcast_hw)"
+msgstr ""
+
+msgid "Enabled (ASIC MCE)"
+msgstr ""
+
+msgid "NI_HV_MCE Hardware Counter"
+msgstr ""
+
+msgid "L2 Bridge Groups (MDB)"
+msgstr ""
+
+msgid "%d groups"
+msgstr ""
+
+msgid "L3 Multicast Offload (ipmr)"
+msgstr ""
+
+msgid "omcproxy Service"
+msgstr ""
+
+msgid "WAN idle multicast drop (CLS slot 111) is active and will drop incoming IPTV streams. Re-apply IPTV settings below or disable it in:"
+msgstr ""
+
+msgid "Network → Hardware Offload"
+msgstr ""
+
+msgid "Host fallback"
+msgstr ""
+
+msgid "Non-NI port fallback"
+msgstr ""
+
+msgid "Active Hardware Multicast Streams & MDB (%d)"
+msgstr ""
+
+msgid "Stream / Group"
+msgstr ""
+
+msgid "Route / State"
+msgstr ""
+
+msgid "MCE / Egress Ports"
+msgstr ""
+
+msgid "Hardware Stats"
+msgstr ""
+
+msgid "Hardware Multicast Engine"
+msgstr ""
+
+msgid "Forwarding Engine"
+msgstr ""
+
+msgid "LAN Output"
+msgstr ""
+
+msgid "Manual / Native Interfaces Only"
+msgstr ""
+
+msgid "Dedicated STB Ports"
+msgstr ""
+
+msgid "Select port(s)"
+msgstr ""
+
+msgid "Single-Line Trunk (br-lan intact)"
+msgstr ""
+
+msgid "LAN Multicast (No VLAN Needed)"
+msgstr ""
+
+msgid "PON Uplink"
+msgstr ""
+
+msgid "Auto / Unchanged"
+msgstr ""
+
+msgid "(IPTV Common)"
+msgstr ""
+
+msgid "e.g. 43 / 85 / 3964 / 4000"
+msgstr ""
+
+msgid "e.g. 85 / 4000"
+msgstr ""
+
+msgid "Please enter a valid Upstream IPTV VLAN ID (1-4094)."
+msgstr ""
+
+msgid "Upstream IPTV VLAN (%d) conflicts with Internet WAN (%s)."
+msgstr ""
+
+msgid "Select at least one dedicated LAN port for IPTV."
+msgstr ""
+
+msgid "At least one LAN port must remain in br-lan to prevent management lockout."
+msgstr ""
+
+msgid "Select at least one LAN port for single-line multiplexing."
+msgstr ""
+
+msgid "Please enter a valid Downstream Single-Line VLAN ID (1-4094)."
+msgstr ""
+
+msgid "Static IPv4 address must use CIDR format (e.g. 10.254.254.2/30)."
+msgstr ""
+
+msgid "Please enter the IPTV PPPoE username."
+msgstr ""
+
+msgid "Applying IPTV configuration and reloading network services..."
+msgstr ""
+
+msgid "Failed to apply IPTV configuration."
+msgstr ""
+
+msgid "Managed IPTV configuration cleared and LAN ports restored."
+msgstr ""
+
+msgid "IPTV configuration applied successfully."
+msgstr ""
+
+msgid "RPC apply failed: %s"
+msgstr ""
+
+msgid "Disabled / Manual"
+msgstr ""
+
+msgid "Native"
+msgstr ""
+
+msgid "Leave IPTV unconfigured here and manage VLANs/bridges manually in Interfaces."
+msgstr ""
+
+msgid "Dedicated STB Port"
+msgstr ""
+
+msgid "Bridge PON IPTV directly to dedicated LAN port(s) for ISP set-top boxes (~0% CPU)."
+msgstr ""
+
+msgid "Single-Line Multiplexing"
+msgstr ""
+
+msgid "Keep Internet untagged on br-lan and add an IPTV VLAN tag on the same LAN cable (~0% CPU)."
+msgstr ""
+
+msgid "LAN Fusion (L3 Proxy)"
+msgstr ""
+
+msgid "Use omcproxy + RTL9617C L3 multicast hardware offload so all LAN devices play multicast without VLAN (~0% CPU)."
+msgstr ""
+
+msgid "PON Uplink Tagging"
+msgstr ""
+
+msgid "802.1Q Tagged VLAN (pon0.VID)"
+msgstr ""
+
+msgid "Untagged Raw PON (pon0)"
+msgstr ""
+
+msgid "Current Internet WAN uses %s."
+msgstr ""
+
+msgid "Select Untagged only if your ISP delivers IPTV without a VLAN tag (common on some EPON lines)."
+msgstr ""
+
+msgid "Upstream IPTV VLAN ID"
+msgstr ""
+
+msgid "Valid 1–4094; must differ from WAN VLAN %d."
+msgstr ""
+
+msgid "ISP-assigned IPTV VLAN ID (1–4094)."
+msgstr ""
+
+msgid "Upstream 802.1p Priority"
+msgstr ""
+
+msgid "Optional CoS priority for upstream IGMP/DHCP/PPPoE frames."
+msgstr ""
+
+msgid "Dedicated IPTV LAN Port(s)"
+msgstr ""
+
+msgid "Single-Line Multiplexing LAN Port(s)"
+msgstr ""
+
+msgid "Selected ports will be removed from br-lan and bridged exclusively to IPTV (keep at least 1 port in br-lan)."
+msgstr ""
+
+msgid "Selected ports remain in br-lan for untagged Internet while carrying tagged IPTV VLAN on the same wire."
+msgstr ""
+
+msgid "Downstream Single-Line VLAN ID"
+msgstr ""
+
+msgid "Same as Uplink"
+msgstr ""
+
+msgid "Set equal to Uplink VLAN for passthrough, or a custom VLAN ID for L3FE hardware VLAN translation."
+msgstr ""
+
+msgid "Downstream 802.1p Priority"
+msgstr ""
+
+msgid "Optional 802.1p priority for downstream IPTV VLAN frames."
+msgstr ""
+
+msgid "omcproxy is not installed yet. Applying will prepare the IPTV uplink interface, fw4 multicast rules, and hardware offload; install the omcproxy package to activate IGMPv3/MLDv2 proxying."
+msgstr ""
+
+msgid "IPTV Uplink Protocol"
+msgstr ""
+
+msgid "Static Private IP (No Auth / EPON Common)"
+msgstr ""
+
+msgid "DHCP / IPoE (Auto Obtain IP)"
+msgstr ""
+
+msgid "PPPoE Dial-Up"
+msgstr ""
+
+msgid "Configured with defaultroute=0 & peerdns=0 so Internet routing is unaffected."
+msgstr ""
+
+msgid "Static IPv4 / CIDR"
+msgstr ""
+
+msgid "Local source IP used by omcproxy when sending IGMP Join upstream."
+msgstr ""
+
+msgid "DHCP Option 60 (Vendor Class ID)"
+msgstr ""
+
+msgid "Optional, e.g. CTC / ISP vendor string"
+msgstr ""
+
+msgid "DHCP Option 12 (Hostname)"
+msgstr ""
+
+msgid "IPTV PPPoE Username"
+msgstr ""
+
+msgid "IPTV PPPoE Password"
+msgstr ""
+
+msgid "Enable RTL9617C Hardware Multicast Replication (mcast_hw)"
+msgstr ""
+
+msgid "Offloads multicast video streams to L3FE Hash + NI_HV_MCE (~0% CPU) and automatically disables QoS v2 WAN idle multicast drop."
+msgstr ""
+
+msgid "Enable IGMP Snooping on br-lan (Recommended)"
+msgstr ""
+
+msgid "Enable IGMP Snooping on br-iptv (Required for L2 HW MCE)"
+msgstr ""
+
+msgid "Tracks per-port memberships via switchdev MDB so multicast replicates only to subscribed wired ports instead of flooding."
+msgstr ""
+
+msgid "Enable Bridge Multicast Querier"
+msgstr ""
+
+msgid "Sends periodic IGMP queries on br-iptv when the upstream OLT does not send queries."
+msgstr ""
+
+msgid "Applying..."
+msgstr ""
+
+msgid "Apply IPTV Configuration"
+msgstr ""
+
+msgid "Clear Managed IPTV & Restore Ports"
+msgstr ""
+
+msgid "IPTV VLAN / Dedicated Port / Single-Line Multiplexing"
+msgstr ""
+
+msgid "Dedicated Port"
+msgstr ""
+
+msgid "Single-Line VLAN"
+msgstr ""
+
+msgid "L3 Proxy (omcproxy)"
+msgstr ""
+
+msgid "Fine-tune Linux bridge IGMP snooping and querier flags directly on any existing bridge device."
+msgstr ""
+
+msgid "Enable only if this bridge needs to send multicast queries locally (keep off on br-lan when using omcproxy)."
+msgstr ""
+
+msgid "Configure IPTV VLAN passthrough, dedicated set-top box ports, single-line multiplexing, or L3 multicast proxy with RTL9617C hardware MCE offload."
+msgstr ""
+
+msgid "Network Interfaces"
+msgstr ""
+
+msgid "Hardware Offload Settings"
+msgstr ""

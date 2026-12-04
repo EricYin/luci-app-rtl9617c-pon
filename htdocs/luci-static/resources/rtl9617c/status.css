@@ -418,3 +418,234 @@ html[data-vt-look-theme] .tyf-pon .tyf-fe-table tbody tr:hover td {
 		grid-template-columns: 1fr;
 	}
 }
+
+/* IPTV VLAN / Dedicated Port / Single-Line / L3 Proxy wizard */
+.tyf-pon .tyf-iptv-modes {
+	display: grid;
+	grid-template-columns: repeat(auto-fit, minmax(min(100%, 190px), 1fr));
+	gap: 12px;
+	margin: 14px 0 18px;
+}
+.tyf-pon .tyf-iptv-mode {
+	display: flex;
+	flex-direction: column;
+	align-items: flex-start;
+	justify-content: flex-start;
+	gap: 6px;
+	width: 100%;
+	height: auto !important;
+	min-height: 100px;
+	padding: 14px 16px;
+	text-align: left;
+	white-space: normal !important;
+	line-height: 1.45 !important;
+	box-sizing: border-box;
+	cursor: pointer;
+	border: 1.5px solid var(--tyf-border);
+	border-radius: var(--v-r-lg, 10px);
+	background: var(--tyf-inset);
+	color: var(--tyf-text);
+	transition: border-color .15s ease, background-color .15s ease, box-shadow .15s ease;
+}
+.tyf-pon .tyf-iptv-mode:hover {
+	border-color: var(--tyf-accent);
+}
+.tyf-pon .tyf-iptv-mode.is-active {
+	border-color: var(--tyf-accent);
+	background: var(--tyf-surface);
+	box-shadow: 0 0 0 2px color-mix(in srgb, var(--tyf-accent) 18%, transparent);
+}
+.tyf-pon .tyf-iptv-mode-head {
+	display: flex;
+	align-items: center;
+	justify-content: space-between;
+	gap: 6px;
+	width: 100%;
+	font-size: 13px;
+	font-weight: 600;
+	line-height: 1.35;
+	color: var(--tyf-text);
+}
+.tyf-pon .tyf-iptv-mode-head > span:first-child {
+	min-width: 0;
+}
+.tyf-pon .tyf-iptv-mode-head .tyf-badge {
+	flex: none;
+	white-space: nowrap;
+}
+.tyf-pon .tyf-iptv-mode-desc {
+	font-size: 11.5px;
+	line-height: 1.55;
+	color: var(--tyf-muted);
+}
+.tyf-pon .tyf-iptv-topo {
+	display: flex;
+	flex-wrap: wrap;
+	align-items: center;
+	gap: 10px;
+	padding: 14px 16px;
+	margin: 0 0 18px;
+	border: 1px dashed var(--tyf-border-2);
+	border-radius: var(--v-r-lg, 10px);
+	background: var(--tyf-inset);
+}
+.tyf-pon .tyf-iptv-node {
+	display: flex;
+	flex-direction: column;
+	gap: 2px;
+	min-width: 120px;
+	padding: 8px 12px;
+	border: 1px solid var(--tyf-border);
+	border-radius: var(--tyf-radius-ctl);
+	background: var(--tyf-surface);
+}
+.tyf-pon .tyf-iptv-node.is-hw {
+	border-color: color-mix(in srgb, var(--tyf-down) 55%, var(--tyf-border));
+}
+.tyf-pon .tyf-iptv-node-lbl {
+	font-size: 10.5px;
+	color: var(--tyf-muted);
+	letter-spacing: .02em;
+}
+.tyf-pon .tyf-iptv-node-val {
+	font-size: 12.5px;
+	font-weight: 600;
+	font-family: var(--tyf-mono);
+	color: var(--tyf-text);
+}
+.tyf-pon .tyf-iptv-arrow {
+	font-size: 14px;
+	font-weight: 600;
+	color: var(--tyf-accent);
+	user-select: none;
+}
+.tyf-pon .tyf-iptv-grid {
+	display: grid;
+	grid-template-columns: repeat(auto-fit, minmax(min(100%, 260px), 1fr));
+	gap: 14px 20px;
+	margin: 14px 0;
+}
+.tyf-pon .tyf-iptv-field {
+	display: flex;
+	flex-direction: column;
+	gap: 6px;
+	min-width: 0;
+}
+.tyf-pon .tyf-iptv-field label {
+	font-size: 12.5px;
+	font-weight: 600;
+	color: var(--tyf-text);
+}
+.tyf-pon .tyf-iptv-input-row {
+	display: flex;
+	align-items: center;
+	gap: 8px;
+}
+.tyf-pon .tyf-iptv-input-row input,
+.tyf-pon .tyf-iptv-input-row select,
+.tyf-pon .tyf-iptv-field > input,
+.tyf-pon .tyf-iptv-field > select {
+	width: 100%;
+	min-height: var(--v-ctl-h, 34px);
+	padding: 6px 10px;
+	border: 1px solid var(--tyf-border-2);
+	border-radius: var(--tyf-radius-ctl);
+	background: var(--tyf-surface);
+	color: var(--tyf-text);
+	font-size: 13px;
+}
+.tyf-pon .tyf-iptv-hint {
+	font-size: 11.5px;
+	line-height: 1.5;
+	color: var(--tyf-muted);
+}
+.tyf-pon .tyf-iptv-ports {
+	display: flex;
+	flex-wrap: wrap;
+	gap: 8px;
+}
+.tyf-pon .tyf-iptv-port-chip {
+	display: inline-flex;
+	align-items: center;
+	gap: 7px;
+	height: auto !important;
+	min-height: 36px;
+	padding: 7px 12px;
+	line-height: 1.2 !important;
+	white-space: nowrap;
+	cursor: pointer;
+	border: 1.5px solid var(--tyf-border);
+	border-radius: var(--tyf-radius-ctl);
+	background: var(--tyf-inset);
+	color: var(--tyf-text);
+	font-size: 12.5px;
+	font-weight: 600;
+	user-select: none;
+}
+.tyf-pon .tyf-iptv-port-chip.is-selected {
+	border-color: var(--tyf-accent);
+	background: color-mix(in srgb, var(--tyf-accent) 12%, var(--tyf-surface));
+	color: var(--tyf-accent);
+}
+.tyf-pon .tyf-iptv-port-dot {
+	width: 7px;
+	height: 7px;
+	border-radius: 50%;
+	background: var(--tyf-muted);
+}
+.tyf-pon .tyf-iptv-port-dot.is-up {
+	background: var(--tyf-down);
+}
+.tyf-pon .tyf-iptv-checks {
+	display: flex;
+	flex-direction: column;
+	gap: 10px;
+	padding: 14px 16px;
+	margin: 14px 0;
+	border: 1px solid var(--tyf-border);
+	border-radius: var(--v-r-lg, 8px);
+	background: var(--tyf-inset);
+}
+.tyf-pon .tyf-iptv-check {
+	display: flex;
+	align-items: flex-start;
+	gap: 10px;
+	cursor: pointer;
+	font-size: 13px;
+	color: var(--tyf-text);
+}
+.tyf-pon .tyf-iptv-check input[type="checkbox"] {
+	margin-top: 3px;
+	flex: none;
+}
+.tyf-pon .tyf-iptv-banner {
+	padding: 11px 14px;
+	margin: 12px 0;
+	border-radius: var(--tyf-radius-ctl);
+	font-size: 12.5px;
+	line-height: 1.6;
+	border: 1px solid var(--tyf-border);
+	background: var(--tyf-inset);
+	color: var(--tyf-text);
+}
+.tyf-pon .tyf-iptv-banner.is-warn {
+	border-color: color-mix(in srgb, var(--tyf-cpu) 55%, var(--tyf-border));
+	background: color-mix(in srgb, var(--tyf-cpu) 10%, var(--tyf-surface));
+}
+.tyf-pon .tyf-iptv-banner.is-danger {
+	border-color: color-mix(in srgb, var(--tyf-danger) 55%, var(--tyf-border));
+	background: color-mix(in srgb, var(--tyf-danger) 10%, var(--tyf-surface));
+}
+.tyf-pon .tyf-iptv-banner.is-good {
+	border-color: color-mix(in srgb, var(--tyf-down) 55%, var(--tyf-border));
+	background: color-mix(in srgb, var(--tyf-down) 10%, var(--tyf-surface));
+}
+.tyf-pon .tyf-iptv-footer {
+	display: flex;
+	flex-wrap: wrap;
+	align-items: center;
+	gap: 10px;
+	margin-top: 16px;
+	padding-top: 14px;
+	border-top: 1px solid var(--tyf-border);
+}
