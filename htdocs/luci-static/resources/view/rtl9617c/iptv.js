@@ -86,7 +86,7 @@ function renderHardwareCard(ponData, activeMode) {
 		children.push(E('div', { class: 'tyf-iptv-banner is-danger' }, [
 			_('WAN idle multicast drop (CLS slot 111) is active and will drop incoming IPTV streams. Re-apply IPTV settings below or disable it in:'),
 			' ',
-			E('a', { href: L.url('admin', 'network', 'rtl9617c_offload') }, _('Network → Hardware Offload'))
+			E('a', { href: L.url('admin', 'network', 'rtl9617c-qos-v2', 'offload') }, _('Network → Hardware Offload'))
 		]));
 	}
 
@@ -148,6 +148,7 @@ return view.extend({
 			upstream_tagged: true,
 			upstream_vid: '',
 			upstream_pcp: '',
+			mcast_vid: '',
 			lan_ports: [],
 			downstream_vid: '',
 			downstream_pcp: '',
@@ -171,9 +172,12 @@ return view.extend({
 		/* Mutable wizard draft state */
 		var state = {
 			mode: iptvInit.mode || 'off',
-			upstream_tagged: iptvInit.upstream_tagged !== false,
+			upstream_tagged: (iptvInit.mode && iptvInit.mode !== 'off')
+				? (iptvInit.upstream_tagged !== false)
+				: (iptvInit.upstream_vid ? iptvInit.upstream_tagged !== false : true),
 			upstream_vid: iptvInit.upstream_vid || '',
 			upstream_pcp: iptvInit.upstream_pcp || '',
+			mcast_vid: iptvInit.mcast_vid || '',
 			lan_ports: (iptvInit.lan_ports || []).slice(),
 			downstream_vid: iptvInit.downstream_vid || '',
 			downstream_pcp: iptvInit.downstream_pcp || '',
@@ -217,6 +221,11 @@ return view.extend({
 				: 'pon0 (Untagged)';
 			if (state.upstream_tagged && state.upstream_pcp !== '')
 				upStr += ' · P' + state.upstream_pcp;
+			if (state.mcast_vid && state.mcast_vid !== state.upstream_vid) {
+				upStr = state.mode === 'l3_proxy'
+					? (upStr + ' (IGMP/IP) + pon0.' + state.mcast_vid + ' (Mcast)')
+					: (upStr + ' + pon0.' + state.mcast_vid);
+			}
 
 			var midLabel = _('Forwarding Engine'), midVal = _('Disabled'), isHw = false;
 			var outLabel = _('LAN Output'), outVal = '—';
@@ -291,6 +300,13 @@ return view.extend({
 					return _('Please enter a valid Upstream IPTV VLAN ID (1-4094).');
 				if (iptvInit.wan_vid != null && uv === Number(iptvInit.wan_vid))
 					return _('Upstream IPTV VLAN (%d) conflicts with Internet WAN (%s).').format(uv, iptvInit.wan_device);
+			}
+			if (state.mcast_vid !== '') {
+				var mv = Number(state.mcast_vid);
+				if (!/^[0-9]+$/.test(state.mcast_vid) || mv < 1 || mv > 4094)
+					return _('Please enter a valid Separate Multicast VLAN ID (1-4094) or leave it blank.');
+				if (iptvInit.wan_vid != null && mv === Number(iptvInit.wan_vid))
+					return _('Separate Multicast VLAN (%d) conflicts with Internet WAN (%s).').format(mv, iptvInit.wan_device);
 			}
 			if (state.mode === 'dedicated') {
 				if (!state.lan_ports.length)
@@ -392,7 +408,10 @@ return view.extend({
 					class: 'tyf-iptv-mode' + (active ? ' is-active' : ''),
 					disabled: !canEdit || busy ? '' : null,
 					click: function() {
+						var prevMode = state.mode;
 						state.mode = m.id;
+						if (prevMode === 'off' && m.id !== 'off' && !state.upstream_vid && !iptvInit.has_managed_config)
+							state.upstream_tagged = true;
 						if (m.id === 'single_line' && !state.downstream_vid && state.upstream_vid)
 							state.downstream_vid = state.upstream_vid;
 						if ((m.id === 'dedicated' || m.id === 'single_line') && !state.lan_ports.length) {
@@ -438,10 +457,10 @@ return view.extend({
 
 				if (state.upstream_tagged) {
 					upFields.push(E('div', { class: 'tyf-iptv-field' }, [
-						E('label', {}, _('Upstream IPTV VLAN ID')),
+						E('label', {}, _('Service VLAN ID (Auth / IGMP)')),
 						E('input', {
 							type: 'number', min: 1, max: 4094,
-							placeholder: _('e.g. 43 / 85 / 3964 / 4000'),
+							placeholder: _('e.g. 40 / 43 / 85 / 3964'),
 							value: state.upstream_vid,
 							disabled: !canEdit || busy ? '' : null,
 							input: function(ev) {
@@ -454,10 +473,27 @@ return view.extend({
 						}),
 						E('span', { class: 'tyf-iptv-hint' },
 							iptvInit.wan_vid != null
-								? _('Valid 1–4094; must differ from WAN VLAN %d.').format(iptvInit.wan_vid)
-								: _('ISP-assigned IPTV VLAN ID (1–4094).'))
+								? _('Service VLAN (1–4094) for DHCP/PPPoE/IGMP; must differ from WAN VLAN %d.').format(iptvInit.wan_vid)
+								: _('ISP-assigned IPTV service VLAN ID (1–4094) for DHCP/PPPoE/IGMP.'))
 					]));
-
+				}
+				upFields.push(E('div', { class: 'tyf-iptv-field' }, [
+					E('label', {}, _('Separate Multicast VLAN ID (Optional)')),
+					E('input', {
+						type: 'number', min: 1, max: 4094,
+						placeholder: _('Leave blank if single-VLAN (e.g. 4010)'),
+						value: state.mcast_vid,
+						disabled: !canEdit || busy ? '' : null,
+						input: function(ev) {
+							state.mcast_vid = ev.target.value.trim();
+							var topo = wizardHost.querySelector('.tyf-iptv-topo');
+							if (topo) topo.replaceWith(buildTopologyPreview());
+						}
+					}),
+					E('span', { class: 'tyf-iptv-hint' },
+						_('For dual-VLAN ISPs (e.g. service VLAN 40 for DHCP/IGMP + multicast VLAN 4010 for RTP streams). Leave blank when both share one VLAN.'))
+				]));
+				if (state.upstream_tagged) {
 					upFields.push(E('div', { class: 'tyf-iptv-field' }, [
 						E('label', {}, _('Upstream 802.1p Priority')),
 						makePcpSelect(state.upstream_pcp, function(v) {
@@ -707,7 +743,7 @@ return view.extend({
 						class: 'cbi-button cbi-button-reset',
 						disabled: busy ? '' : null,
 						click: function() {
-							applyConfig({ mode: 'off', mcast_hw: false });
+							applyConfig({ mode: 'off', mcast_hw: false, upstream_tagged: true });
 						}
 					}, _('Clear Managed IPTV & Restore Ports')));
 				}

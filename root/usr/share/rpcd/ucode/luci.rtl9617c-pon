@@ -867,14 +867,20 @@ function iptv_get_state() {
 	let avail_lan = present_lan_ports();
 	let hw_raw = read_text('/sys/module/rtl9617c_ni/parameters/mcast_hw');
 	let cur_hw = hw_raw == 'Y' || hw_raw == '1';
-	let has_managed = !!(u.get('network', 'iptv') || u.get('network', 'iptv_bridge') ||
-			     u.get('network', 'iptv_pon_vlan') || (sec.mode && sec.mode != 'off'));
+	let has_managed = !!(u.get('network', 'iptv') || u.get('network', 'iptv_mcast') ||
+			     u.get('network', 'iptv_bridge') ||
+			     u.get('network', 'iptv_pon_vlan') ||
+			     u.get('network', 'iptv_mcast_vlan') ||
+			     (sec.mode && sec.mode != 'off'));
 
 	return {
 		mode: sec.mode || 'off',
-		upstream_tagged: sec.upstream_tagged != null ? (sec.upstream_tagged == '1') : true,
+		upstream_tagged: has_managed
+			? (sec.upstream_tagged != null ? (sec.upstream_tagged == '1') : true)
+			: true,
 		upstream_vid: sec.upstream_vid != null ? '' + sec.upstream_vid : '',
 		upstream_pcp: sec.upstream_pcp != null ? '' + sec.upstream_pcp : '',
+		mcast_vid: sec.mcast_vid != null ? '' + sec.mcast_vid : '',
 		lan_ports: as_list(sec.lan_ports),
 		downstream_vid: sec.downstream_vid != null ? '' + sec.downstream_vid : '',
 		downstream_pcp: sec.downstream_pcp != null ? '' + sec.downstream_pcp : '',
@@ -944,11 +950,23 @@ function iptv_apply_config(cfg) {
 	let br_sec = find_bridge_section(u, 'br-lan');
 	let prev_moved = as_list(u.get('pon', 'iptv', 'moved_lan_ports'));
 
-	let up_tagged = !!cfg.upstream_tagged;
+	let up_tagged = (mode == 'off' && cfg.upstream_tagged == null) ? true : !!cfg.upstream_tagged;
 	let up_vid = up_tagged ? valid_vid(cfg.upstream_vid) : null;
 	let up_pcp = valid_pcp(cfg.upstream_pcp);
 	if (up_pcp == null)
 		return { ok: false, error: 'Upstream 802.1p priority must be 0-7 or empty' };
+
+	let mcast_vid_raw = trim('' + (cfg.mcast_vid ?? ''));
+	let mcast_vid = null;
+	if (mode != 'off' && mcast_vid_raw != '') {
+		mcast_vid = valid_vid(mcast_vid_raw);
+		if (mcast_vid == null)
+			return { ok: false, error: 'Separate Multicast VLAN ID must be 1-4094 or empty' };
+		if (wan_vid != null && mcast_vid == wan_vid)
+			return { ok: false, error: 'Separate Multicast VLAN (' + mcast_vid + ') conflicts with Internet WAN (' + wan_dev + ')' };
+		if (up_tagged && up_vid != null && mcast_vid == up_vid)
+			mcast_vid = null;
+	}
 
 	let down_vid = null;
 	let down_pcp = valid_pcp(cfg.downstream_pcp);
@@ -1014,13 +1032,17 @@ function iptv_apply_config(cfg) {
 	}
 
 	let warnings = [];
+	let br_lan_changed = false;
 
 	/* 1. Restore previously moved LAN ports into br-lan and clear managed sections. */
-	if (br_sec && length(prev_moved) > 0)
+	if (br_sec && length(prev_moved) > 0) {
 		u.set('network', br_sec, 'ports', restored_ports);
+		br_lan_changed = true;
+	}
 
-	for (let sname in ['iptv_pon_vlan', 'iptv_lan1_vlan', 'iptv_lan2_vlan',
-			   'iptv_lan3_vlan', 'iptv_lan4_vlan', 'iptv_bridge', 'iptv'])
+	for (let sname in ['iptv_pon_vlan', 'iptv_mcast_vlan', 'iptv_lan1_vlan',
+			   'iptv_lan2_vlan', 'iptv_lan3_vlan', 'iptv_lan4_vlan',
+			   'iptv_bridge', 'iptv', 'iptv_mcast'])
 		u.delete('network', sname);
 
 	for (let sname in ['iptv_zone', 'iptv_igmp_in', 'iptv_mcast_fwd',
@@ -1035,6 +1057,7 @@ function iptv_apply_config(cfg) {
 	/* 2. Build mode-specific native UCI sections. */
 	let moved_now = [];
 	let up_dev = up_tagged ? ('pon0.' + up_vid) : 'pon0';
+	let mcast_dev = mcast_vid != null ? ('pon0.' + mcast_vid) : null;
 
 	if (mode != 'off' && up_tagged) {
 		u.set('network', 'iptv_pon_vlan', 'device');
@@ -1046,14 +1069,25 @@ function iptv_apply_config(cfg) {
 			u.set('network', 'iptv_pon_vlan', 'egress_qos_mapping', ['0:' + up_pcp]);
 	}
 
+	if (mode != 'off' && mcast_dev != null) {
+		u.set('network', 'iptv_mcast_vlan', 'device');
+		u.set('network', 'iptv_mcast_vlan', 'type', '8021q');
+		u.set('network', 'iptv_mcast_vlan', 'ifname', 'pon0');
+		u.set('network', 'iptv_mcast_vlan', 'vid', '' + mcast_vid);
+		u.set('network', 'iptv_mcast_vlan', 'name', mcast_dev);
+	}
+
 	if (mode == 'dedicated') {
 		if (br_sec) {
 			let kept = filter(restored_ports, (p) => index(lan_ports, p) < 0);
 			u.set('network', br_sec, 'ports', kept);
+			br_lan_changed = true;
 		}
 		moved_now = lan_ports;
 
 		let br_iptv_ports = [up_dev];
+		if (mcast_dev != null)
+			push(br_iptv_ports, mcast_dev);
 		for (let p in lan_ports)
 			push(br_iptv_ports, p);
 
@@ -1071,6 +1105,8 @@ function iptv_apply_config(cfg) {
 		u.set('network', 'iptv', 'auto', '1');
 	} else if (mode == 'single_line') {
 		let br_iptv_ports = [up_dev];
+		if (mcast_dev != null)
+			push(br_iptv_ports, mcast_dev);
 		for (let p in lan_ports) {
 			let sname = 'iptv_' + p + '_vlan';
 			let vdev = p + '.' + down_vid;
@@ -1119,16 +1155,42 @@ function iptv_apply_config(cfg) {
 			u.set('network', 'iptv', 'ipv6', '0');
 		}
 
+		let iptv_zone_nets = ['iptv'];
+		if (mcast_dev != null) {
+			/* Dual-VLAN L3 IPTV: keep multicast VLAN as an unnumbered
+			 * L3 interface (no br-iptv bridge) so omcproxy joins on
+			 * pon0.<up_vid> with the ISP IP while receiving RTP directly
+			 * on pon0.<mcast_vid> with full RTL9617C L3FE HW offload.
+			 */
+			u.set('network', 'iptv_mcast', 'interface');
+			u.set('network', 'iptv_mcast', 'proto', 'none');
+			u.set('network', 'iptv_mcast', 'device', mcast_dev);
+			u.set('network', 'iptv_mcast', 'auto', '1');
+			push(iptv_zone_nets, 'iptv_mcast');
+		}
+
 		if (br_sec) {
-			u.set('network', br_sec, 'igmp_snooping', igmp_snooping ? '1' : '0');
-			/* omcproxy runs its own IGMPv3/MLDv2 querier on br-lan. */
-			u.set('network', br_sec, 'multicast_querier', '0');
+			let want_snoop = igmp_snooping ? '1' : '0';
+			let cur_snoop = u.get('network', br_sec, 'igmp_snooping') || '0';
+			let cur_querier = u.get('network', br_sec, 'multicast_querier') || '0';
+			/* Only touch br-lan UCI device flags when actually changed so
+			 * netifd avoids unnecessary br-lan rebuilds.
+			 */
+			if (cur_snoop != want_snoop) {
+				u.set('network', br_sec, 'igmp_snooping', want_snoop);
+				br_lan_changed = true;
+			}
+			if (cur_querier != '0') {
+				/* omcproxy runs its own IGMPv3/MLDv2 querier on br-lan. */
+				u.set('network', br_sec, 'multicast_querier', '0');
+				br_lan_changed = true;
+			}
 		}
 
 		/* Explicit fw4 rules because omcproxy.init relies on legacy fw3. */
 		u.set('firewall', 'iptv_zone', 'zone');
 		u.set('firewall', 'iptv_zone', 'name', 'iptv');
-		u.set('firewall', 'iptv_zone', 'network', ['iptv']);
+		u.set('firewall', 'iptv_zone', 'network', iptv_zone_nets);
 		u.set('firewall', 'iptv_zone', 'input', 'REJECT');
 		u.set('firewall', 'iptv_zone', 'output', 'ACCEPT');
 		u.set('firewall', 'iptv_zone', 'forward', 'REJECT');
@@ -1187,7 +1249,13 @@ function iptv_apply_config(cfg) {
 
 			u.set('omcproxy', 'iptv_proxy', 'proxy');
 			u.set('omcproxy', 'iptv_proxy', 'scope', 'organization');
-			u.set('omcproxy', 'iptv_proxy', 'uplink', 'iptv');
+			if (mcast_dev != null) {
+				u.set('omcproxy', 'iptv_proxy', 'uplink', 'iptv_mcast');
+				u.set('omcproxy', 'iptv_proxy', 'igmp_uplink', 'iptv');
+			} else {
+				u.set('omcproxy', 'iptv_proxy', 'uplink', 'iptv');
+				u.delete('omcproxy', 'iptv_proxy', 'igmp_uplink');
+			}
 			u.set('omcproxy', 'iptv_proxy', 'downlink', ['lan']);
 			u.set('omcproxy', 'iptv_proxy', 'fast_leave', '1');
 		} else {
@@ -1203,6 +1271,8 @@ function iptv_apply_config(cfg) {
 	else u.delete('pon', 'iptv', 'upstream_vid');
 	if (up_pcp != '') u.set('pon', 'iptv', 'upstream_pcp', up_pcp);
 	else u.delete('pon', 'iptv', 'upstream_pcp');
+	if (mcast_vid != null) u.set('pon', 'iptv', 'mcast_vid', '' + mcast_vid);
+	else u.delete('pon', 'iptv', 'mcast_vid');
 	if (length(lan_ports) > 0) u.set('pon', 'iptv', 'lan_ports', lan_ports);
 	else u.delete('pon', 'iptv', 'lan_ports');
 	if (length(moved_now) > 0) u.set('pon', 'iptv', 'moved_lan_ports', moved_now);
@@ -1268,7 +1338,7 @@ function iptv_apply_config(cfg) {
 	 */
 	let reload_cmds = [];
 	if (access('/etc/init.d/rtl9617c-iptv', 'x')) {
-		if (mode != 'off' && mcast_hw)
+		if (mode != 'off')
 			push(reload_cmds, '/etc/init.d/rtl9617c-iptv enable');
 		else
 			push(reload_cmds, '/etc/init.d/rtl9617c-iptv disable');
@@ -1276,11 +1346,16 @@ function iptv_apply_config(cfg) {
 	if (qos_v2_changed && access('/usr/libexec/rtl9617c-qos-v2-apply', 'x'))
 		push(reload_cmds, '/usr/libexec/rtl9617c-qos-v2-apply');
 	push(reload_cmds, '/etc/init.d/network reload');
+	if (br_lan_changed && u.get('dropbear', 'main', 'DirectInterface') == 'lan' &&
+	    access('/etc/init.d/dropbear', 'x'))
+		push(reload_cmds, 'sleep 2; /etc/init.d/dropbear restart');
 	push(reload_cmds, '/etc/init.d/firewall reload');
+	if (mode != 'off' && access('/etc/init.d/rtl9617c-iptv', 'x'))
+		push(reload_cmds, '/etc/init.d/rtl9617c-iptv start');
 	if (omc_installed && access('/etc/init.d/omcproxy', 'x')) {
 		if (mode == 'l3_proxy') {
 			push(reload_cmds, '/etc/init.d/omcproxy enable');
-			push(reload_cmds, '/etc/init.d/omcproxy restart');
+			push(reload_cmds, 'sleep 1; /etc/init.d/omcproxy restart');
 		} else if (is_proc_running('omcproxy', '/usr/sbin/omcproxy')) {
 			/* Restart so omcproxy drops our deleted iptv_proxy section while preserving user proxies. */
 			push(reload_cmds, '/etc/init.d/omcproxy restart');

@@ -8,12 +8,38 @@ boot() {
 }
 
 start() {
-	local mode mcast_hw
+	local mode mcast_hw up_tagged up_vid mcast_vid up_dev mcast_dev
 	mode="$(uci -q get pon.iptv.mode)"
 	mcast_hw="$(uci -q get pon.iptv.mcast_hw)"
 	[ -n "$mode" ] && [ "$mode" != "off" ] || return 0
-	[ "$mcast_hw" = "1" ] || return 0
-	[ -w /sys/module/rtl9617c_ni/parameters/mcast_hw ] && \
+
+	if [ "$mcast_hw" = "1" ] && [ -w /sys/module/rtl9617c_ni/parameters/mcast_hw ]; then
 		echo 1 > /sys/module/rtl9617c_ni/parameters/mcast_hw 2>/dev/null
+	fi
+
+	up_tagged="$(uci -q get pon.iptv.upstream_tagged)"
+	up_vid="$(uci -q get pon.iptv.upstream_vid)"
+	mcast_vid="$(uci -q get pon.iptv.mcast_vid)"
+	if [ "$up_tagged" != "0" ] && [ -n "$up_vid" ]; then
+		up_dev="pon0.$up_vid"
+	else
+		up_dev="pon0"
+	fi
+	[ -n "$mcast_vid" ] && mcast_dev="pon0.$mcast_vid"
+
+	if [ "$mode" = "l3_proxy" ]; then
+		for dev in "$up_dev" "$mcast_dev"; do
+			[ -n "$dev" ] && [ -w "/proc/sys/net/ipv4/conf/$dev/rp_filter" ] && \
+				echo 0 > "/proc/sys/net/ipv4/conf/$dev/rp_filter" 2>/dev/null
+		done
+	elif [ -n "$mcast_dev" ]; then
+		# Isolate the two PON VLAN bridge ports in L2 dual-VLAN modes so
+		# downstream multicast from pon0.<mcast_vid> cannot loop back up
+		# pon0.<up_vid> while still forwarding freely to LAN STB ports.
+		for dev in "$up_dev" "$mcast_dev"; do
+			[ -w "/sys/class/net/$dev/brport/isolated" ] && \
+				echo 1 > "/sys/class/net/$dev/brport/isolated" 2>/dev/null
+		done
+	fi
 	return 0
 }

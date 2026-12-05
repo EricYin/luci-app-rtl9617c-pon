@@ -2260,13 +2260,16 @@ msgstr ""
 msgid "Select Untagged only if your ISP delivers IPTV without a VLAN tag (common on some EPON lines)."
 msgstr ""
 
-msgid "Upstream IPTV VLAN ID"
+msgid "Service VLAN ID (Auth / IGMP)"
 msgstr ""
 
-msgid "Valid 1–4094; must differ from WAN VLAN %d."
+msgid "e.g. 40 / 43 / 85 / 3964"
 msgstr ""
 
-msgid "ISP-assigned IPTV VLAN ID (1–4094)."
+msgid "Service VLAN (1–4094) for DHCP/PPPoE/IGMP; must differ from WAN VLAN %d."
+msgstr ""
+
+msgid "ISP-assigned IPTV service VLAN ID (1–4094) for DHCP/PPPoE/IGMP."
 msgstr ""
 
 msgid "Upstream 802.1p Priority"
@@ -2444,4 +2447,19 @@ msgstr ""
 
 #: htdocs/luci-static/resources/rtl9617c/ui.js
 msgid "FiberHome"
+msgstr ""
+
+msgid "Separate Multicast VLAN ID (Optional)"
+msgstr ""
+
+msgid "Leave blank if single-VLAN (e.g. 4010)"
+msgstr ""
+
+msgid "For dual-VLAN ISPs (e.g. service VLAN 40 for DHCP/IGMP + multicast VLAN 4010 for RTP streams). Leave blank when both share one VLAN."
+msgstr ""
+
+msgid "Please enter a valid Separate Multicast VLAN ID (1-4094) or leave it blank."
+msgstr ""
+
+msgid "Separate Multicast VLAN (%d) conflicts with Internet WAN (%s)."
 msgstr ""
