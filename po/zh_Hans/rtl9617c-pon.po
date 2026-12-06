@@ -2464,3 +2464,45 @@ msgstr "请输入有效的独立组播 VLAN ID（1-4094），或留空。"
 
 msgid "Separate Multicast VLAN (%d) conflicts with Internet WAN (%s)."
 msgstr "独立组播 VLAN（%d）与上网 WAN 口（%s）冲突。"
+
+msgid "Last Rejection Reason"
+msgstr "最近拒认原因"
+
+msgid "LOID does not exist"
+msgstr "LOID 不存在"
+
+msgid "Incorrect LOID password"
+msgstr "LOID 密码错误"
+
+msgid "LOID conflict"
+msgstr "LOID 冲突"
+
+msgid "Failure code %s"
+msgstr "失败码 %s"
+
+msgid "Fallback: %s"
+msgstr "兜底值：%s"
+
+msgid "Custom override (Factory: %s). Clear or restore factory value to use the factory partition."
+msgstr "当前为自定义值（出厂分区：%s）；清空或改回出厂值即可恢复优先使用出厂分区。"
+
+msgid "Custom override (Fallback: %s). Clear to restore default."
+msgstr "当前为自定义值（兜底值：%s）；清空即可恢复默认。"
+
+msgid "Custom override."
+msgstr "当前为自定义覆盖值。"
+
+msgid "Loaded from factory partition (%s). Edit to override."
+msgstr "已从出厂分区自动回显（%s），可直接修改覆盖。"
+
+msgid "Not present in factory partition; using fallback: %s."
+msgstr "出厂分区未包含该字段，当前使用兜底值：%s。"
+
+msgid "Enter an OMCC version between 0x80 and 0xb4, or leave empty to use the factory/default value."
+msgstr "请输入 0x80 到 0xb4 之间的 OMCC 版本，或留空以使用出厂分区/默认值。"
+
+msgid "Usually keep the factory or default value. Try 0x80 or 0x86 if the OLT rejects OMCI provisioning."
+msgstr "通常保持出厂分区或默认值即可；若局端 OLT 拒绝 OMCI 下发，可尝试 0x80 或 0x86。"
+
+msgid "Supports 12-char SN or 16-char hex."
+msgstr "支持 12 位 SN 或 16 位十六进制。"

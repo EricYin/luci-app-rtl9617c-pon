@@ -2463,3 +2463,45 @@ msgstr ""
 
 msgid "Separate Multicast VLAN (%d) conflicts with Internet WAN (%s)."
 msgstr ""
+
+msgid "Last Rejection Reason"
+msgstr ""
+
+msgid "LOID does not exist"
+msgstr ""
+
+msgid "Incorrect LOID password"
+msgstr ""
+
+msgid "LOID conflict"
+msgstr ""
+
+msgid "Failure code %s"
+msgstr ""
+
+msgid "Fallback: %s"
+msgstr ""
+
+msgid "Custom override (Factory: %s). Clear or restore factory value to use the factory partition."
+msgstr ""
+
+msgid "Custom override (Fallback: %s). Clear to restore default."
+msgstr ""
+
+msgid "Custom override."
+msgstr ""
+
+msgid "Loaded from factory partition (%s). Edit to override."
+msgstr ""
+
+msgid "Not present in factory partition; using fallback: %s."
+msgstr ""
+
+msgid "Enter an OMCC version between 0x80 and 0xb4, or leave empty to use the factory/default value."
+msgstr ""
+
+msgid "Usually keep the factory or default value. Try 0x80 or 0x86 if the OLT rejects OMCI provisioning."
+msgstr ""
+
+msgid "Supports 12-char SN or 16-char hex."
+msgstr ""

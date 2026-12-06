@@ -60,6 +60,18 @@ function oltVendorName(omci) {
 	return names[id] ? names[id] + ' (' + id + ')' : id;
 }
 
+function eponFailureText(code) {
+	var n = Number(code || 0);
+	if (!isFinite(n) || n <= 0) return null;
+	var hex = '0x' + n.toString(16).padStart(2, '0');
+	var reasons = {
+		1: _('LOID does not exist'),
+		2: _('Incorrect LOID password'),
+		3: _('LOID conflict')
+	};
+	return reasons[n] ? reasons[n] + ' (' + hex + ')' : _('Failure code %s').format(hex);
+}
+
 function authentication(data) {
 	var mode = (data.serdes || {}).mode;
 	if (!status.modes[mode]) return note(_('Line protocol not ready; authentication status unavailable.'));
@@ -84,17 +96,21 @@ function authentication(data) {
 		var acceptedText = port.auth_source === 'ctc-result' ? _('OLT Authenticated') : _('OLT Provisioned');
 		var text = !port.live ? _('Session Expired') : !port.registered ? _('Awaiting Registration') :
 			port.auth_state === 'accepted' ? (accepted ? acceptedText : _('Awaiting OAM Discovery')) : labels[port.auth_state] || _('Awaiting Status');
+		var failText = eponFailureText(port.auth_failure || port.last_auth_failure);
+		var items = [[_('Registration'), port.live && port.registered ? _('Registered') : _('Unregistered')],
+			[_('OAM Discovery'), port.live && port.discovery_stable ? _('Completed') : _('Incomplete')],
+			[_('Auth Method'), port.auth_mode === 'mac' ? 'MAC' : port.auth_mode === 'loid' ? 'LOID' : '—'],
+			[_('Auth Source'), port.auth_source === 'ctc-result' ? _('OLT Auth Result') :
+				port.auth_source === 'ctc-set-progress' ? _('OLT Provisioning (Vendor Criteria)') : _('Awaiting Result')],
+			[_('Auth Duration'), accepted && port.auth_duration_ms != null ?
+				'%t'.format(Math.floor(port.auth_duration_ms / 1000)) : '—'],
+			[_('RX / TX Frames'), status.value(port.rx_frames) + ' / ' + status.value(port.tx_frames)]];
+		if (failText)
+			items.splice(4, 0, [_('Last Rejection Reason'), failText]);
 		return E('section', { class: 'tyf-session' }, [
 			E('div', { class: 'tyf-card-head' }, [E('strong', {}, ['LLID ' + status.value(port.llid)]), status.badge(text,
 				accepted ? 'good' : port.live && port.registered && port.auth_state === 'rejected' ? 'danger' : 'muted')]),
-			status.rows([[_('Registration'), port.live && port.registered ? _('Registered') : _('Unregistered')],
-				[_('OAM Discovery'), port.live && port.discovery_stable ? _('Completed') : _('Incomplete')],
-				[_('Auth Method'), port.auth_mode === 'mac' ? 'MAC' : port.auth_mode === 'loid' ? 'LOID' : '—'],
-				[_('Auth Source'), port.auth_source === 'ctc-result' ? _('OLT Auth Result') :
-					port.auth_source === 'ctc-set-progress' ? _('OLT Provisioning (Vendor Criteria)') : _('Awaiting Result')],
-				[_('Auth Duration'), accepted && port.auth_duration_ms != null ?
-					'%t'.format(Math.floor(port.auth_duration_ms / 1000)) : '—'],
-				[_('RX / TX Frames'), status.value(port.rx_frames) + ' / ' + status.value(port.tx_frames)]])
+			status.rows(items)
 		]);
 	})), note(_('Note: EPON OLTs typically complete LLID allocation and CTC OAM provisioning for any ONU MAC (which vendor firmware reports as OLT registered/authenticated). ISPs may enforce MAC or broadband account binding at the service VLAN / BRAS layer; verify WAN connectivity accordingly.'))]) : note(_('No OAM authentication sessions yet; awaiting logical link registration.'));
 }

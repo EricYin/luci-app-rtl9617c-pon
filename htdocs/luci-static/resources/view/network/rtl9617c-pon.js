@@ -16,11 +16,85 @@ function byteLimit(limit) {
 	};
 }
 
+function parseOmccVersion(text) {
+	var t = String(text || '').trim();
+	if (!t) return null;
+	var n;
+	if (/^0x[0-9a-f]{2}$/i.test(t))
+		n = parseInt(t.slice(2), 16);
+	else if (/^[0-9]+$/.test(t))
+		n = parseInt(t, 10);
+	else
+		return null;
+	if (!isFinite(n) || n < 0x80 || n > 0xb4)
+		return null;
+	return '0x' + n.toString(16).padStart(2, '0');
+}
+
+function bindFactoryField(opt, key, fac, defs, opts) {
+	opts = opts || {};
+	var facVal = String((fac && fac[key]) || '').trim();
+	var defVal = String((defs && defs[key]) || '').trim();
+	var ci = !!opts.caseInsensitive;
+	var norm = opts.normalize || function(v) { return v; };
+	var facNorm = facVal ? norm(facVal) : '';
+
+	function sameAsFactory(val) {
+		if (!facNorm) return false;
+		var nv = norm(String(val || '').trim());
+		return ci ? nv.toLowerCase() === facNorm.toLowerCase() : nv === facNorm;
+	}
+
+	opt.rmempty = true;
+	opt.retain = true;
+	opt.cfgvalue = function(section_id) {
+		var uciVal = uci.get('pon', section_id, key);
+		if (uciVal != null && String(uciVal).trim() !== '')
+			return String(uciVal);
+		return facVal || '';
+	};
+	opt.write = function(section_id, value) {
+		var v = String(value || '').trim();
+		if (!v || sameAsFactory(v))
+			uci.unset('pon', section_id, key);
+		else
+			uci.set('pon', section_id, key, norm(v));
+	};
+	opt.remove = function(section_id) {
+		uci.unset('pon', section_id, key);
+	};
+	if (facVal)
+		opt.placeholder = facVal;
+	else if (defVal)
+		opt.placeholder = _('Fallback: %s').format(defVal);
+	else if (opts.placeholder)
+		opt.placeholder = opts.placeholder;
+
+	var curUci = uci.get('pon', 'pon', key);
+	var hasOverride = curUci != null && String(curUci).trim() !== '' && !sameAsFactory(curUci);
+	var sourceNote = hasOverride
+		? (facVal
+			? _('Custom override (Factory: %s). Clear or restore factory value to use the factory partition.').format(facVal)
+			: (defVal ? _('Custom override (Fallback: %s). Clear to restore default.').format(defVal) : _('Custom override.')))
+		: (facVal
+			? _('Loaded from factory partition (%s). Edit to override.').format(facVal)
+			: (defVal
+				? _('Not present in factory partition; using fallback: %s.').format(defVal)
+				: (opts.emptyNote || '')));
+	var notes = [sourceNote, opts.extraDesc].filter(Boolean);
+	if (notes.length)
+		opt.description = notes.join(' ');
+	return facVal;
+}
+
 return view.extend({
 	load: function() {
 		return Promise.all([uci.load('pon'), status.callStatus().catch(function() { return null; }), uci.load('network')]);
 	},
 	render: function(data) {
+		var facInfo = (data[1] && data[1].factory_identity) || {};
+		var fac = facInfo.factory || {};
+		var defs = facInfo.defaults || {};
 		var m = new form.Map('pon', _('Line Configuration'), _('Enter only the parameters required by your ISP. Changes take effect after Save & Apply; the optical link may briefly reconnect.'));
 		if (!L.hasViewPermission()) m.readonly = true;
 		var s = m.section(form.NamedSection, 'pon', 'pon');
@@ -34,13 +108,25 @@ return view.extend({
 		supportedModes.forEach(function(mode) { o.value(mode, status.modes[mode]); });
 		o.rmempty = false;
 		o.description = _('Select according to your ISP line; the banner above shows the actual active protocol and does not change until applied.');
-		o = s.taboption('advanced', form.ListValue, 'omcc_version', _('OMCC Version'));
-		o.value('0xb0', _('0xb0 (Default)'));
-		o.value('0x86', _('0x86 (Compatibility)'));
-		o.default = '0xb0';
-		o.rmempty = false;
-		o.retain = true;
-		o.description = _('Usually keep the default. Try 0x86 if the OLT is incompatible during OMCI provisioning.');
+		o = s.taboption('advanced', form.Value, 'omcc_version', _('OMCC Version'));
+		[
+			['0x80', '0x80 (G.984.4)'],
+			['0x86', _('0x86 (Compatibility)')],
+			['0x96', '0x96'],
+			['0xa0', '0xa0 (G.988)'],
+			['0xa3', '0xa3'],
+			['0xb0', _('0xb0 (Default)')],
+			['0xb2', '0xb2'],
+			['0xb4', '0xb4']
+		].forEach(function(item) { o.value(item[0], item[1]); });
+		o.validate = function(section, text) {
+			return text === '' || parseOmccVersion(text) !== null || _('Enter an OMCC version between 0x80 and 0xb4, or leave empty to use the factory/default value.');
+		};
+		bindFactoryField(o, 'omcc_version', fac, defs, {
+			caseInsensitive: true,
+			normalize: function(v) { return parseOmccVersion(v) || v; },
+			extraDesc: _('Usually keep the factory or default value. Try 0x80 or 0x86 if the OLT rejects OMCI provisioning.')
+		});
 		ituModes.forEach(function(mode) { o.depends('mode', mode); });
 		o = s.taboption('advanced', form.Flag, 'disable_enhanced_security', _('Disable OMCI Enhanced Security (Class 332)'));
 		o.default = '0';
@@ -62,9 +148,11 @@ return view.extend({
 			return text === '' || /^[0-9a-f]{2}(?::[0-9a-f]{2}){5}$/i.test(text) &&
 				!(parseInt(text.slice(0, 2), 16) & 1) && !/^00(?::00){5}$/.test(text) || _('Please enter a non-zero unicast MAC address, or leave empty to use the factory identity.');
 		};
-		o.retain = true;
-		o.placeholder = _('Leave empty for factory MAC');
-		o.description = _('Leave blank to use the factory identity; clear any custom value and apply to restore the factory MAC.');
+		bindFactoryField(o, 'onu_mac', fac, defs, {
+			caseInsensitive: true,
+			placeholder: _('Leave empty for factory MAC'),
+			emptyNote: _('Leave blank to use the factory identity; clear any custom value and apply to restore the factory MAC.')
+		});
 		[
 			['loid', 'LOID', 24, false, eponModes.concat(ituModes)],
 			['loid_password', _('LOID Password'), 12, true, eponModes.concat(ituModes)],
@@ -82,22 +170,33 @@ return view.extend({
 			o.validate = byteLimit(field[2]);
 			o.password = field[3];
 			o.retain = true;
-			o.placeholder = index < 5 ? _('Optional') : _('Leave empty for factory value');
+			o.placeholder = index < 5 ? _('Optional') : _('Leave empty for default');
 			field[4].forEach(function(mode) { o.depends('mode', mode); });
 			if (field[0] === 'hardware_version' || field[0] === 'software_version') {
+				var facVer = bindFactoryField(o, field[0], fac, defs, {
+					extraDesc: _('Up to 14 bytes in ITU-T modes, up to 16 bytes in EPON modes.')
+				});
 				o.validate = function(section, text) {
+					if (facVer && text === facVer) return true;
 					var mode = this.section.formvalue(section, 'mode') || uci.get('pon', section, 'mode');
 					return byteLimit(ituModes.indexOf(mode) !== -1 ? 14 : 16)(section, text);
 				};
-				o.description = _('Up to 14 bytes in ITU-T modes, up to 16 bytes in EPON modes.');
-			}
-			if (field[0] === 'operator_id') {
+			} else if (field[0] === 'vendor_id' || field[0] === 'oam_model' || field[0] === 'equipment_id') {
+				var facStr = bindFactoryField(o, field[0], fac, defs, {});
+				var baseValidate = byteLimit(field[2]);
+				o.validate = function(section, text) {
+					if (facStr && text === facStr) return true;
+					return baseValidate(section, text);
+				};
+			} else if (field[0] === 'operator_id') {
 				o.placeholder = _('Leave empty for default');
 				o.description = _('Enter if required by your ISP, up to 4 bytes.');
-			}
-			if (field[0] === 'serial_number') {
-				o.placeholder = 'ABCD12345678';
-				o.description = _('Leave empty for factory SN; supports 12-char SN or 16-char hex.');
+			} else if (field[0] === 'serial_number') {
+				bindFactoryField(o, 'serial_number', fac, defs, {
+					caseInsensitive: true,
+					placeholder: 'ABCD12345678',
+					extraDesc: _('Supports 12-char SN or 16-char hex.')
+				});
 				o.validate = function(section, text) { return text === '' || /^(?:[\x20-\x7e]{4}[0-9a-fA-F]{8}|[0-9a-fA-F]{16})$/.test(text) || _('Please enter a valid 12-char SN or 16-char hex SN.'); };
 			}
 		});

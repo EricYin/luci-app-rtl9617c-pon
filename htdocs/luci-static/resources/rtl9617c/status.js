@@ -99,8 +99,11 @@ function ponState(data) {
 		return { text: _('Awaiting Registration'), tone: 'warn' };
 	var ports = (data.oam_ports || []).filter(function(p) { return p.live && p.registered; });
 	var rejected = ports.find(function(p) { return p.auth_state === 'rejected'; });
-	if (rejected)
-		return { text: _('Authentication Failed'), tone: 'danger', help: rejected.auth_mode === 'loid' ? _('OLT rejected LOID authentication. Check your LOID and password.') : _('OLT rejected authentication. Check your ONU MAC address or ISP credentials.') };
+	if (rejected) {
+		var code = Number(rejected.auth_failure || rejected.last_auth_failure || 0);
+		var suffix = code > 0 ? ' (0x' + code.toString(16).padStart(2, '0') + ')' : '';
+		return { text: _('Authentication Failed'), tone: 'danger', help: (rejected.auth_mode === 'loid' ? _('OLT rejected LOID authentication. Check your LOID and password.') : _('OLT rejected authentication. Check your ONU MAC address or ISP credentials.')) + suffix };
+	}
 	var accepted = ports.find(function(p) { return p.auth_state === 'accepted' && p.discovery_stable; });
 	if (accepted)
 		return accepted.auth_source === 'ctc-result'

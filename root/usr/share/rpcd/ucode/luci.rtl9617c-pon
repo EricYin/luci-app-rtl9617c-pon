@@ -1367,6 +1367,75 @@ function iptv_apply_config(cfg) {
 	return { ok: true, reloading: true, warnings: warnings, state: iptv_get_state() };
 }
 
+function vendor_from_serial(sn) {
+	if (type(sn) != 'string')
+		return '';
+	if (length(sn) == 12 && match(sn, /^[\x21-\x7e]{4}[0-9A-Fa-f]{8}$/))
+		return substr(sn, 0, 4);
+	if (length(sn) == 16 && match(sn, /^[0-9A-Fa-f]{16}$/)) {
+		let out = '';
+		for (let i = 0; i < 4; i++) {
+			let b = +('0x' + substr(sn, i * 2, 2));
+			if (b < 0x21 || b > 0x7e)
+				return '';
+			out += chr(b);
+		}
+		return out;
+	}
+	return '';
+}
+
+function factory_identity_info(device) {
+	let board = trim(read_text('/tmp/sysinfo/board_name') ?? '');
+	let profiles = [
+		{ prefix: 'tianyi,tyfza1', vendor_id: 'TYZD', oam_model: 'FZA1', equipment_id: 'TYFZA1', hardware_version: 'V1.0.0', software_version: 'V1.0.4', omcc_version: '0x80' },
+		{ prefix: 'tianyi,tyfca1', vendor_id: 'TYZD', oam_model: 'FCA1', equipment_id: 'TYFCA1', hardware_version: 'V1.0.0', software_version: 'V1.0.4', omcc_version: '0x80' },
+		{ prefix: 'youhua,pt1500-h01', vendor_id: 'YHTC', oam_model: '1500', equipment_id: 'PT1500-H01', hardware_version: 'PT1500R_V01', software_version: 'V6.05.1001', omcc_version: '0xb0' },
+		{ prefix: 'youhua,pt1500', vendor_id: 'YHTC', oam_model: '1500', equipment_id: 'PT1500-H10', hardware_version: 'PT1500R_V01', software_version: 'V6.05.1001', omcc_version: '0xb0' },
+		{ prefix: 'youhua,pt1570', vendor_id: 'YHTC', oam_model: '1570', equipment_id: 'PT1570-H10', hardware_version: 'PT1570_V01', software_version: '0.11.0', omcc_version: '0xb0' }
+	];
+	let defaults = {
+		vendor_id: 'OWRT',
+		oam_model: '9617',
+		equipment_id: 'RTL9617C',
+		hardware_version: 'RTL9617C',
+		software_version: '0.11.0',
+		omcc_version: '0xb0'
+	};
+	for (let p in profiles) {
+		if (substr(board, 0, length(p.prefix)) == p.prefix) {
+			defaults = {
+				vendor_id: p.vendor_id,
+				oam_model: p.oam_model,
+				equipment_id: p.equipment_id,
+				hardware_version: p.hardware_version,
+				software_version: p.software_version,
+				omcc_version: p.omcc_version
+			};
+			break;
+		}
+	}
+	let serial = trim(read_text(device + 'factory_serial_number') ?? '');
+	let vendor = trim(read_text(device + 'factory_vendor_id') ?? '');
+	if (vendor == '' && serial != '')
+		vendor = vendor_from_serial(serial);
+	let factory = {
+		onu_mac: trim(read_text(device + 'factory_onu_mac') ?? ''),
+		serial_number: serial,
+		vendor_id: vendor,
+		oam_model: trim(read_text(device + 'factory_oam_model') ?? ''),
+		equipment_id: trim(read_text(device + 'factory_equipment_id') ?? ''),
+		hardware_version: trim(read_text(device + 'factory_hardware_version') ?? ''),
+		software_version: trim(read_text(device + 'factory_software_version') ?? ''),
+		omcc_version: trim(read_text(device + 'factory_omcc_version') ?? '')
+	};
+	return {
+		board: board,
+		factory: factory,
+		defaults: defaults
+	};
+}
+
 const methods = {
 	status: {
 		call: function() {
@@ -1382,6 +1451,7 @@ const methods = {
 					onu_mac: read_text(device + 'onu_mac'),
 					serial_number: read_text(device + 'active_serial_number')
 				},
+				factory_identity: factory_identity_info(device),
 				service: parse_fields(readfile('/var/run/pon-service')),
 				activation: parse_fields(readfile(device + 'activation')),
 				data_path: parse_fields(data_path == null ? null : split(data_path, '\n')[0]),
