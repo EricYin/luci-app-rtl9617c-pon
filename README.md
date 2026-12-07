@@ -79,7 +79,7 @@ src-git rtl9617c https://github.com/crysister/rtl9617c-packages.git
 
 在 `make menuconfig` 中勾选 `LuCI → Applications → luci-app-rtl9617c-pon`（会自动勾选配套的 `rtl9617c-pon-control` 与中文语言包 `luci-i18n-rtl9617c-pon-zh-cn`）。
 
-> **可选增强**：执行 `./feeds/rtl9617c/apply-luci-patches.sh` 可在 LuCI「状态 → 总览」首页额外显示 RTL9617C SoC 实时温度与硬件熵源状态。
+> **可选增强**：执行 `./feeds/rtl9617c/apply-luci-patches.sh` 可在 LuCI「状态 → 总览」首页额外显示 RTL9617C SoC 实时温度。
 
 ---
 

@@ -7,6 +7,13 @@ boot() {
 	start
 }
 
+valid_vid() {
+	case "$1" in
+		''|0*|*[!0-9]*) return 1 ;;
+	esac
+	[ "${#1}" -le 4 ] && [ "$1" -ge 1 ] && [ "$1" -le 4094 ]
+}
+
 start() {
 	local mode mcast_hw up_tagged up_vid mcast_vid up_dev mcast_dev
 	mode="$(uci -q get pon.iptv.mode)"
@@ -20,12 +27,20 @@ start() {
 	up_tagged="$(uci -q get pon.iptv.upstream_tagged)"
 	up_vid="$(uci -q get pon.iptv.upstream_vid)"
 	mcast_vid="$(uci -q get pon.iptv.mcast_vid)"
-	if [ "$up_tagged" != "0" ] && [ -n "$up_vid" ]; then
-		up_dev="pon0.$up_vid"
+	if [ "$up_tagged" != "0" ]; then
+		if valid_vid "$up_vid"; then
+			up_dev="pon0.$up_vid"
+		else
+			up_dev=""
+		fi
 	else
 		up_dev="pon0"
 	fi
-	[ -n "$mcast_vid" ] && mcast_dev="pon0.$mcast_vid"
+	if valid_vid "$mcast_vid"; then
+		mcast_dev="pon0.$mcast_vid"
+	else
+		mcast_dev=""
+	fi
 
 	if [ "$mode" = "l3_proxy" ]; then
 		for dev in "$up_dev" "$mcast_dev"; do
@@ -37,7 +52,7 @@ start() {
 		# downstream multicast from pon0.<mcast_vid> cannot loop back up
 		# pon0.<up_vid> while still forwarding freely to LAN STB ports.
 		for dev in "$up_dev" "$mcast_dev"; do
-			[ -w "/sys/class/net/$dev/brport/isolated" ] && \
+			[ -n "$dev" ] && [ -w "/sys/class/net/$dev/brport/isolated" ] && \
 				echo 1 > "/sys/class/net/$dev/brport/isolated" 2>/dev/null
 		done
 	fi

@@ -75,7 +75,7 @@ src-git rtl9617c https://github.com/crysister/rtl9617c-packages.git
 
 Select `LuCI → Applications → luci-app-rtl9617c-pon` in `make menuconfig` (automatically selects `rtl9617c-pon-control`).
 
-> **Optional LuCI Overview Enhancement**: Run `./feeds/rtl9617c/apply-luci-patches.sh` to display RTL9617C SoC temperature and hardware TRNG status directly on the LuCI Status → Overview page.
+> **Optional LuCI Overview Enhancement**: Run `./feeds/rtl9617c/apply-luci-patches.sh` to display RTL9617C SoC temperature directly on the LuCI Status → Overview page.
 
 ---
 

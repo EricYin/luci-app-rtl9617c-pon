@@ -161,6 +161,8 @@ return view.extend({
 			l3_hostname: '',
 			l3_username: '',
 			l3_password: '',
+			l3_password_set: false,
+			l3_query_interval: '30',
 			wan_device: '',
 			wan_vid: null,
 			br_lan_ports: [],
@@ -189,7 +191,9 @@ return view.extend({
 			l3_vendorid: iptvInit.l3_vendorid || '',
 			l3_hostname: iptvInit.l3_hostname || '',
 			l3_username: iptvInit.l3_username || '',
-			l3_password: iptvInit.l3_password || ''
+			l3_password: '',
+			l3_password_clear: false,
+			l3_query_interval: iptvInit.l3_query_interval != null ? String(iptvInit.l3_query_interval) : ''
 		};
 
 		var availPorts = (iptvInit.available_lan_ports && iptvInit.available_lan_ports.length)
@@ -326,6 +330,11 @@ return view.extend({
 					return _('Static IPv4 address must use CIDR format (e.g. 10.254.254.2/30).');
 				if (state.l3_proto === 'pppoe' && !state.l3_username.trim())
 					return _('Please enter the IPTV PPPoE username.');
+				if (state.l3_query_interval !== '') {
+					var qi = Number(state.l3_query_interval);
+					if (!/^[0-9]+$/.test(state.l3_query_interval) || qi < 11 || qi > 31744)
+						return _('Multicast rejoin / query interval must be 11–31744 seconds or left blank.');
+				}
 			}
 			return null;
 		}
@@ -354,9 +363,13 @@ return view.extend({
 				if (res.state) {
 					iptvInit = res.state;
 					Object.keys(state).forEach(function(k) {
+						if (k === 'l3_password' || k === 'l3_password_clear')
+							return;
 						if (res.state[k] !== undefined)
 							state[k] = Array.isArray(res.state[k]) ? res.state[k].slice() : res.state[k];
 					});
+					state.l3_password = '';
+					state.l3_password_clear = false;
 				}
 				var msg = payload.mode === 'off'
 					? _('Managed IPTV configuration cleared and LAN ports restored.')
@@ -652,16 +665,54 @@ return view.extend({
 								input: function(ev) { state.l3_username = ev.target.value; }
 							})
 						]));
-						l3Grid.push(E('div', { class: 'tyf-iptv-field' }, [
+						var pwFieldNodes = [
 							E('label', {}, _('IPTV PPPoE Password')),
 							E('input', {
 								type: 'password',
+								autocomplete: 'new-password',
+								placeholder: iptvInit.l3_password_set
+									? _('Saved (leave blank to keep current)')
+									: _('Optional'),
 								value: state.l3_password,
-								disabled: !canEdit || busy ? '' : null,
-								input: function(ev) { state.l3_password = ev.target.value; }
+								disabled: !canEdit || busy || state.l3_password_clear ? '' : null,
+								input: function(ev) {
+									state.l3_password = ev.target.value;
+									if (state.l3_password)
+										state.l3_password_clear = false;
+								}
 							})
-						]));
+						];
+						if (iptvInit.l3_password_set) {
+							pwFieldNodes.push(E('label', { class: 'tyf-iptv-check' }, [
+								E('input', {
+									type: 'checkbox',
+									checked: state.l3_password_clear ? '' : null,
+									disabled: !canEdit || busy ? '' : null,
+									change: function(ev) {
+										state.l3_password_clear = ev.target.checked;
+										if (state.l3_password_clear)
+											state.l3_password = '';
+										renderWizard();
+									}
+								}),
+								E('span', { class: 'tyf-iptv-hint' }, _('Clear saved password'))
+							]));
+						}
+						l3Grid.push(E('div', { class: 'tyf-iptv-field' }, pwFieldNodes));
 					}
+
+					l3Grid.push(E('div', { class: 'tyf-iptv-field' }, [
+						E('label', {}, _('Multicast Rejoin / Query Interval (s)')),
+						E('input', {
+							type: 'number', min: 11, max: 31744,
+							placeholder: _('e.g. 30 (blank = 125s default)'),
+							value: state.l3_query_interval,
+							disabled: !canEdit || busy ? '' : null,
+							input: function(ev) { state.l3_query_interval = ev.target.value.trim(); }
+						}),
+						E('span', { class: 'tyf-iptv-hint' },
+							_('Sets omcproxy option query_interval (11–31744s). Lowering to 30–60s refreshes IGMP membership before the 260s bridge aging timeout to prevent playback freezes.'))
+					]));
 
 					bodyNodes.push(E('div', { class: 'tyf-iptv-grid' }, l3Grid));
 				}
@@ -743,7 +794,7 @@ return view.extend({
 						class: 'cbi-button cbi-button-reset',
 						disabled: busy ? '' : null,
 						click: function() {
-							applyConfig({ mode: 'off', mcast_hw: false, upstream_tagged: true });
+							applyConfig({ mode: 'off', mcast_hw: false, upstream_tagged: true, l3_password_clear: true });
 						}
 					}, _('Clear Managed IPTV & Restore Ports')));
 				}

@@ -493,7 +493,14 @@ function parse_phy_pe_status(txt) {
 function wireless_summary() {
 	let fs_mod = require('fs');
 	let board_txt = pon_read_file(fs_mod, '/etc/board.json');
-	let board = board_txt ? json(board_txt) : null;
+	let board = null;
+	if (board_txt) {
+		try {
+			board = json(board_txt);
+		} catch (e) {
+			board = null;
+		}
+	}
 	let board_wlan = (board && type(board.wlan) == 'object') ? board.wlan : {};
 	let phy_set = {};
 	let hw_phys = [];
@@ -872,6 +879,10 @@ function iptv_get_state() {
 			     u.get('network', 'iptv_pon_vlan') ||
 			     u.get('network', 'iptv_mcast_vlan') ||
 			     (sec.mode && sec.mode != 'off'));
+	let omc_qi = access('/etc/config/omcproxy', 'r') ? u.get('omcproxy', 'iptv_proxy', 'query_interval') : null;
+	let l3_qi = (sec.l3_query_interval != null)
+		? ('' + sec.l3_query_interval)
+		: (omc_qi != null ? ('' + omc_qi) : (!has_managed ? '30' : ''));
 
 	return {
 		mode: sec.mode || 'off',
@@ -892,7 +903,9 @@ function iptv_get_state() {
 		l3_vendorid: sec.l3_vendorid || '',
 		l3_hostname: sec.l3_hostname || '',
 		l3_username: sec.l3_username || '',
-		l3_password: sec.l3_password || '',
+		l3_password: '',
+		l3_password_set: length(sec.l3_password || '') > 0,
+		l3_query_interval: l3_qi,
 		l3_downstream: sec.l3_downstream || 'lan',
 		wan_device: wan_dev,
 		wan_vid: wan_vid,
@@ -920,6 +933,16 @@ function valid_pcp(val) {
 	if (!match(s, /^[0-7]$/))
 		return null;
 	return s;
+}
+
+function valid_query_interval(val) {
+	let s = trim('' + (val ?? ''));
+	if (s == '')
+		return '';
+	if (!match(s, /^[0-9]+$/))
+		return null;
+	let n = +s;
+	return (n >= 11 && n <= 31744) ? ('' + n) : null;
 }
 
 function valid_ipv4_cidr(val) {
@@ -988,7 +1011,13 @@ function iptv_apply_config(cfg) {
 	let l3_vendorid = trim('' + (cfg.l3_vendorid ?? ''));
 	let l3_hostname = trim('' + (cfg.l3_hostname ?? ''));
 	let l3_username = trim('' + (cfg.l3_username ?? ''));
-	let l3_password = '' + (cfg.l3_password ?? '');
+	let existing_l3_password = u.get('pon', 'iptv', 'l3_password') || '';
+	let submitted_l3_password = '' + (cfg.l3_password ?? '');
+	let clear_l3_password = !!cfg.l3_password_clear;
+	let l3_password = clear_l3_password
+		? ''
+		: (submitted_l3_password != '' ? submitted_l3_password : existing_l3_password);
+	let l3_query_interval = valid_query_interval(cfg.l3_query_interval);
 
 	if (mode != 'off' && up_tagged) {
 		if (up_vid == null)
@@ -1029,6 +1058,8 @@ function iptv_apply_config(cfg) {
 			return { ok: false, error: 'Static IPv4 address must use CIDR format (e.g. 10.254.254.2/30)' };
 		if (l3_proto == 'pppoe' && l3_username == '')
 			return { ok: false, error: 'PPPoE username is required' };
+		if (l3_query_interval == null)
+			return { ok: false, error: 'Multicast rejoin / query interval must be 11-31744 seconds or empty' };
 	}
 
 	let warnings = [];
@@ -1151,7 +1182,8 @@ function iptv_apply_config(cfg) {
 		} else if (l3_proto == 'pppoe') {
 			u.set('network', 'iptv', 'proto', 'pppoe');
 			u.set('network', 'iptv', 'username', l3_username);
-			u.set('network', 'iptv', 'password', l3_password);
+			if (l3_password != '')
+				u.set('network', 'iptv', 'password', l3_password);
 			u.set('network', 'iptv', 'ipv6', '0');
 		}
 
@@ -1258,6 +1290,10 @@ function iptv_apply_config(cfg) {
 			}
 			u.set('omcproxy', 'iptv_proxy', 'downlink', ['lan']);
 			u.set('omcproxy', 'iptv_proxy', 'fast_leave', '1');
+			if (l3_query_interval != '')
+				u.set('omcproxy', 'iptv_proxy', 'query_interval', l3_query_interval);
+			else
+				u.delete('omcproxy', 'iptv_proxy', 'query_interval');
 		} else {
 			push(warnings, 'omcproxy is not installed; network and firewall are configured, install omcproxy to start L3 IGMP/MLD proxying.');
 		}
@@ -1294,6 +1330,8 @@ function iptv_apply_config(cfg) {
 	else u.delete('pon', 'iptv', 'l3_username');
 	if (l3_password != '') u.set('pon', 'iptv', 'l3_password', l3_password);
 	else u.delete('pon', 'iptv', 'l3_password');
+	if (l3_query_interval != null && l3_query_interval != '') u.set('pon', 'iptv', 'l3_query_interval', l3_query_interval);
+	else u.delete('pon', 'iptv', 'l3_query_interval');
 	u.set('pon', 'iptv', 'l3_downstream', 'lan');
 
 	/* 4. Sync hardware multicast engine & QoS v2 idle-drop conflict. */
@@ -1361,8 +1399,16 @@ function iptv_apply_config(cfg) {
 			push(reload_cmds, '/etc/init.d/omcproxy restart');
 		}
 	}
-	if (length(reload_cmds) > 0)
-		system(['/bin/sh', '-c', '(' + join('; ', reload_cmds) + ') </dev/null >/dev/null 2>&1 &']);
+	if (length(reload_cmds) > 0) {
+		let script = join('; ', reload_cmds);
+		let lock_dir = '/var/run/rtl9617c-iptv';
+		let lock_path = lock_dir + '/reload.lock';
+		system([
+			'/bin/sh', '-c',
+			'umask 077; mkdir -m 0700 -p "$1"; (if command -v flock >/dev/null 2>&1; then flock -x "$2" /bin/sh -c "$3"; else /bin/sh -c "$3"; fi) </dev/null >/dev/null 2>&1 &',
+			'sh', lock_dir, lock_path, script
+		]);
+	}
 
 	return { ok: true, reloading: true, warnings: warnings, state: iptv_get_state() };
 }
