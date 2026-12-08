@@ -1438,7 +1438,7 @@ function factory_identity_info(device) {
 		{ prefix: 'tianyi,tyfca1', vendor_id: 'TYZD', oam_model: 'FCA1', equipment_id: 'TYFCA1', hardware_version: 'V1.0.0', software_version: 'V1.0.4', omcc_version: '0x80' },
 		{ prefix: 'youhua,pt1500-h01', vendor_id: 'YHTC', oam_model: '1500', equipment_id: 'PT1500-H01', hardware_version: 'PT1500R_V01', software_version: 'V6.05.1001', omcc_version: '0xb0' },
 		{ prefix: 'youhua,pt1500', vendor_id: 'YHTC', oam_model: '1500', equipment_id: 'PT1500-H10', hardware_version: 'PT1500R_V01', software_version: 'V6.05.1001', omcc_version: '0xb0' },
-		{ prefix: 'youhua,pt1570', vendor_id: 'YHTC', oam_model: '1570', equipment_id: 'PT1570-H10', hardware_version: 'PT1570_V01', software_version: '0.11.0', omcc_version: '0xb0' }
+		{ prefix: 'youhua,pt1570', vendor_id: 'YHTC', oam_model: '1570', equipment_id: 'PT1570-H10-C', hardware_version: 'V21.13.22', software_version: '3.04.15722U01', omcc_version: '0xb0' }
 	];
 	let defaults = {
 		vendor_id: 'OWRT',

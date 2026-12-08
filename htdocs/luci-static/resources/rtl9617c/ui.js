@@ -93,7 +93,8 @@ function authentication(data) {
 	var labels = { waiting: _('Awaiting Auth'), challenge: _('Authenticating'), accepted: _('OLT Authenticated'), rejected: _('Auth Rejected') };
 	return (data.oam_ports || []).length ? E('div', {}, [E('div', { class: 'tyf-sessions' }, data.oam_ports.map(function(port) {
 		var accepted = port.live && port.registered && port.discovery_stable && port.auth_state === 'accepted';
-		var acceptedText = port.auth_source === 'ctc-result' ? _('OLT Authenticated') : _('OLT Provisioned');
+		var acceptedText = port.auth_source === 'ctc-result' ? _('OLT Authenticated') :
+			port.auth_source === 'mac-discovery' ? _('OAM Ready (MAC Mode)') : _('OLT Provisioned');
 		var text = !port.live ? _('Session Expired') : !port.registered ? _('Awaiting Registration') :
 			port.auth_state === 'accepted' ? (accepted ? acceptedText : _('Awaiting OAM Discovery')) : labels[port.auth_state] || _('Awaiting Status');
 		var failText = eponFailureText(port.auth_failure || port.last_auth_failure);
@@ -101,7 +102,8 @@ function authentication(data) {
 			[_('OAM Discovery'), port.live && port.discovery_stable ? _('Completed') : _('Incomplete')],
 			[_('Auth Method'), port.auth_mode === 'mac' ? 'MAC' : port.auth_mode === 'loid' ? 'LOID' : '—'],
 			[_('Auth Source'), port.auth_source === 'ctc-result' ? _('OLT Auth Result') :
-				port.auth_source === 'ctc-set-progress' ? _('OLT Provisioning (Vendor Criteria)') : _('Awaiting Result')],
+				port.auth_source === 'ctc-set-progress' ? _('OLT Provisioning (Vendor Criteria)') :
+				port.auth_source === 'mac-discovery' ? _('OAM Discovery (MAC Mode)') : _('Awaiting Result')],
 			[_('Auth Duration'), accepted && port.auth_duration_ms != null ?
 				'%t'.format(Math.floor(port.auth_duration_ms / 1000)) : '—'],
 			[_('RX / TX Frames'), status.value(port.rx_frames) + ' / ' + status.value(port.tx_frames)]];

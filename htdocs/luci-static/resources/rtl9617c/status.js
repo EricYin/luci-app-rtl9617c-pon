@@ -108,7 +108,9 @@ function ponState(data) {
 	if (accepted)
 		return accepted.auth_source === 'ctc-result'
 			? { text: _('Registered · OLT Authenticated'), tone: 'good', help: _('OLT returned a CTC authentication pass result; if your ISP also checks MAC or account credentials at the service layer, verify your WAN dial-up or service status.') }
-			: { text: _('Registered · OLT Provisioned'), tone: 'good', help: _('OLT completed OAM discovery and CTC service provisioning (vendor pass criteria for OLT registration). Some ISPs validate unregistered MACs at the upper VLAN/BRAS layer rather than OAM; verify actual WAN connectivity.') };
+			: accepted.auth_source === 'mac-discovery'
+				? { text: _('Registered · OAM Ready (MAC Mode)'), tone: 'good', help: _('OAM discovery is stable and the OLT did not request LOID authentication (MAC authentication mode). Some ISPs validate registered MACs or accounts at the VLAN/BRAS layer; verify actual WAN connectivity.') }
+				: { text: _('Registered · OLT Provisioned'), tone: 'good', help: _('OLT completed OAM discovery and CTC service provisioning (vendor pass criteria for OLT registration). Some ISPs validate unregistered MACs at the upper VLAN/BRAS layer rather than OAM; verify actual WAN connectivity.') };
 	return { text: _('Registered · Awaiting Auth'), tone: 'warn' };
 }
 
