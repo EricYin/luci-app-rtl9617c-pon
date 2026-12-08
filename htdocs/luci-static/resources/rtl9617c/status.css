@@ -80,9 +80,10 @@ html[data-vt-look-theme] .tyf-pon .tyf-page-header h2 { letter-spacing: -.02em; 
 	border: 1px solid var(--tyf-border); border-radius: var(--tyf-radius);
 	background: var(--tyf-surface); box-shadow: var(--tyf-shadow);
 }
-/* Dark fallback palette for OS auto dark, explicit Argon dark, and Bootstrap dark (never Vantage Light). */
+/* Dark fallback palette for themes supporting OS auto dark (never light-only Material / OpenWrt2020 or Vantage Light). */
 @media (prefers-color-scheme: dark) {
-	:root:not([data-argon-mode="light"]):not([data-darkmode="false"]) .tyf-pon {
+	html[data-argon-mode="normal"] .tyf-pon,
+	html[data-vt-look-theme]:not([data-darkmode="false"]) .tyf-pon {
 		--tyf-border: var(--v-line, var(--border-color, #3c3c3c));
 		--tyf-border-2: var(--v-line-2, var(--control-border, #515151));
 		--tyf-muted: var(--v-text-3, var(--muted-text, #adb5bd));
