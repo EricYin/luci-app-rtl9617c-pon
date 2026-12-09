@@ -35,6 +35,15 @@ apply() {
 	config_get min_freq cpu min_freq
 	config_get max_freq cpu max_freq
 
+	# No board-specific fallback lives here: the uci-default is the single
+	# source of truth. Re-run it if an older image left system.cpu empty.
+	if [ -z "$governor" ] && [ -x /etc/uci-defaults/94-rtl9617c-cpu ]; then
+		/etc/uci-defaults/94-rtl9617c-cpu >/dev/null 2>&1
+		config_load system
+		config_get governor cpu governor
+		config_get frequency cpu frequency
+	fi
+
 	read -r available < "$POLICY/scaling_available_frequencies" || return 1
 	read -r avail_gov < "$POLICY/scaling_available_governors" || return 1
 	read -r hw_min < "$POLICY/cpuinfo_min_freq" || hw_min=""
@@ -42,8 +51,10 @@ apply() {
 
 	if [ -z "$governor" ]; then
 		governor="userspace"
-		if [ -z "$frequency" ] && freq_in_list "1000000" "$available"; then
-			frequency="1000000"
+		# Last-resort fallback reads the recommendation written by uci-default
+		# into its own section; never invent a board-specific number here.
+		if [ -z "$frequency" ]; then
+			config_get frequency cpu_defaults frequency
 		fi
 	fi
 
@@ -54,18 +65,28 @@ apply() {
 
 	if [ "$governor" = "userspace" ]; then
 		if [ -z "$frequency" ]; then
+			config_get frequency cpu_defaults frequency
+		fi
+		if [ -z "$frequency" ]; then
+			# No recommendation at all (e.g. uci-defaults never ran). Keep the
+			# historical default of 1000 MHz when that OPP exists so other
+			# boards behave exactly as before; only then fall back to the
+			# hardware ceiling. No board name is involved either way.
 			if freq_in_list "1000000" "$available"; then
 				frequency="1000000"
 			else
-				printf 'userspace\n' > "$POLICY/scaling_governor" || return 1
-				return 0
+				frequency="$hw_max"
 			fi
+		fi
+		if [ -z "$frequency" ]; then
+			printf 'userspace\n' > "$POLICY/scaling_governor" || return 1
+			return 0
 		fi
 		if ! freq_in_list "$frequency" "$available"; then
 			logger -t rtl9617c-cpu "unsupported frequency: $frequency kHz"
 			return 1
 		fi
-		# Switch to userspace first so widening bounds never triggers a transient 1200 MHz spike.
+		# Switch to userspace first so widening bounds never triggers a transient hardware-max spike.
 		printf 'userspace\n' > "$POLICY/scaling_governor" || return 1
 		[ -n "$hw_min" ] && printf '%s\n' "$hw_min" > "$POLICY/scaling_min_freq" 2>/dev/null
 		[ -n "$hw_max" ] && printf '%s\n' "$hw_max" > "$POLICY/scaling_max_freq" 2>/dev/null

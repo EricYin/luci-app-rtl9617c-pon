@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: GPL-2.0-or-later
 'use strict';
 import { readfile, glob } from 'fs';
+import { cursor } from 'uci';
 import { read_int, read_entropy } from 'rtl9617c.hw';
 
 function read_time_in_state(policy) {
@@ -45,6 +46,14 @@ return {
 					}
 				}
 				let policy = '/sys/devices/system/cpu/cpufreq/policy0/';
+				/* The board recommendation is written to UCI by
+				 * 94-rtl9617c-cpu. Expose it through this RPC so the LuCI
+				 * view depends only on the RPC contract, never on UCI layout. */
+				let recommended_khz = null;
+				let uci = cursor();
+				let rec = uci.get('system', 'cpu_defaults', 'frequency');
+				if (rec != null && +rec > 0)
+					recommended_khz = +rec;
 				let available = readfile(policy + 'scaling_available_frequencies');
 				let avail_gov = readfile(policy + 'scaling_available_governors');
 				let governor = readfile(policy + 'scaling_governor');
@@ -56,6 +65,8 @@ return {
 						available_governors: avail_gov == null || trim(avail_gov) == '' ? [] :
 							split(trim(avail_gov), /\s+/),
 						current_khz: read_int(policy + 'cpuinfo_cur_freq') ?? read_int(policy + 'scaling_cur_freq'),
+						hw_max_khz: read_int(policy + 'cpuinfo_max_freq'),
+						recommended_khz: recommended_khz,
 						min_khz: read_int(policy + 'scaling_min_freq'),
 						max_khz: read_int(policy + 'scaling_max_freq'),
 						setspeed_khz: read_int(policy + 'scaling_setspeed'),

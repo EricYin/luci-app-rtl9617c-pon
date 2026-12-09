@@ -12,14 +12,28 @@ var callStatus = rpc.declare({
 	reject: true
 });
 
-var GOV_LABELS = {
-	userspace: _('Fixed Frequency (userspace, default: 1000 MHz fixed for best stability)'),
-	schedutil: _('Dynamic (schedutil, scales with load up to configured max frequency)'),
-	performance: _('Performance (performance, locked at max 1200 MHz; depends on silicon quality)'),
-	ondemand: _('On-Demand (ondemand, scales dynamically with load)'),
-	conservative: _('Conservative (conservative, gradual frequency scaling)'),
-	powersave: _('Power Save (powersave, locked at minimum frequency)')
-};
+/* Governor labels are derived from data, never hard-coded here.
+ * recommendedKhz comes from the per-board UCI defaults (94-rtl9617c-cpu),
+ * maxKhz is the hardware OPP ceiling reported by cpufreq. The UI therefore
+ * needs no knowledge of board names or silicon variants. */
+function govLabel(gov, recommendedKhz, maxKhz) {
+	switch (gov) {
+	case 'userspace':
+		return _('Fixed Frequency (userspace, recommended: %s)').format(frequency(recommendedKhz));
+	case 'schedutil':
+		return _('Dynamic (schedutil, scales with load up to configured max frequency)');
+	case 'performance':
+		return _('Performance (performance, locked at hardware max %s)').format(frequency(maxKhz));
+	case 'ondemand':
+		return _('On-Demand (ondemand, scales dynamically with load)');
+	case 'conservative':
+		return _('Conservative (conservative, gradual frequency scaling)');
+	case 'powersave':
+		return _('Power Save (powersave, locked at minimum frequency)');
+	default:
+		return gov;
+	}
+}
 
 var GOV_SHORT = {
 	schedutil: _('Dynamic (schedutil)'),
@@ -131,9 +145,14 @@ return view.extend({
 		var availKhz = cpu.available_khz || [];
 		var availGovs = (cpu.available_governors && cpu.available_governors.length)
 			? cpu.available_governors : (cpu.governor ? [cpu.governor] : ['userspace']);
-		var minOpp = availKhz.length ? String(availKhz[0]) : '400000';
-		var maxOpp = availKhz.length ? String(availKhz[availKhz.length - 1]) : '1200000';
-		var maxOppKhz = Number(maxOpp) || 1200000;
+		/* Hardware ceiling comes from cpufreq; no board-specific number. */
+		var maxOppKhz = Number(cpu.hw_max_khz) ||
+			(availKhz.length ? Number(availKhz[availKhz.length - 1]) : 0);
+		var minOpp = availKhz.length ? String(availKhz[0]) : String(maxOppKhz);
+
+		/* Stable per-board recommendation is exposed by the system RPC, so
+		 * the view never needs to know where UCI stores it. */
+		var recommendedKhz = Number(cpu.recommended_khz) || maxOppKhz;
 
 		var updatedEl = E('span', { class: 'rc-updated' }, [_('Loading…')]);
 		var alertEl = E('p', { class: 'alert-message warning', role: 'status', hidden: true });
@@ -285,7 +304,8 @@ return view.extend({
 
 			var cfgFreq = uci.get('system', 'cpu', 'frequency');
 			var defaultGov = 'userspace';
-			var defaultFreqKhz = availKhz.indexOf(1000000) >= 0 ? 1000000 : (availKhz.length ? Number(availKhz[0]) : null);
+			var defaultFreqKhz = (availKhz.length &&
+				availKhz.indexOf(recommendedKhz) < 0) ? Number(availKhz[0]) : recommendedKhz;
 			var cfgGov = uci.get('system', 'cpu', 'governor') || defaultGov;
 			var cfgMin = uci.get('system', 'cpu', 'min_freq');
 			var cfgMax = uci.get('system', 'cpu', 'max_freq');
@@ -385,7 +405,8 @@ return view.extend({
 		s.anonymous = true;
 		s.addremove = false;
 
-		var defaultFixedOpp = availKhz.indexOf(1000000) >= 0 ? '1000000' : (availKhz.length ? String(availKhz[0]) : '1000000');
+		var defaultFixedOpp = (availKhz.length && availKhz.indexOf(recommendedKhz) < 0)
+			? String(availKhz[0]) : String(recommendedKhz);
 
 		var o = s.option(form.ListValue, 'governor', _('Governor'));
 		o.default = 'userspace';
@@ -393,7 +414,7 @@ return view.extend({
 		var preferredOrder = ['userspace', 'schedutil', 'ondemand', 'conservative', 'powersave', 'performance'];
 		preferredOrder.forEach(function(g) {
 			if (availGovs.indexOf(g) >= 0)
-				o.value(g, GOV_LABELS[g] || g);
+				o.value(g, govLabel(g, recommendedKhz, maxOppKhz));
 		});
 		availGovs.forEach(function(g) {
 			if (preferredOrder.indexOf(g) < 0)
@@ -436,8 +457,8 @@ return view.extend({
 		var guideCard = makeCard(_('What Is This? (CPU Governor & Selection Guide)'),
 			E('span', { class: 'rc-badge' }, [_('Guide')]),
 			[E('ul', { class: 'rc-note', style: 'margin:0;padding-left:18px;line-height:1.8' }, [
-				E('li', {}, [_('"Fixed Frequency (userspace, default 1000 MHz)" locks all cores at 1000 MHz for factory-grade stability across aged or lower-bin silicon.')]),
-				E('li', {}, [_('"Dynamic (schedutil)" scales frequency by live load and "Performance (performance)" locks at 1200 MHz; frequencies above 1000 MHz depend on silicon quality — if unstable, stay at 1000 MHz or cap Maximum Frequency.')]),
+				E('li', {}, [_('"Fixed Frequency (userspace)" locks all cores at the board-recommended %s for stable operation.').format(frequency(recommendedKhz))]),
+				E('li', {}, [_('"Dynamic (schedutil)" scales frequency by live load; "Performance (performance)" locks at this board\'s hardware maximum (%s).').format(frequency(maxOppKhz))]),
 				E('li', {}, [_('All four Cortex-A55 cores share a single clock domain; the live frequency bar and OPP strip below update every 2 seconds.')])
 			])]);
 
