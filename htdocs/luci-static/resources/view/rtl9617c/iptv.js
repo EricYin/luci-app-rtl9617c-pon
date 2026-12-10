@@ -86,7 +86,7 @@ function renderHardwareCard(ponData, activeMode) {
 		children.push(E('div', { class: 'tyf-iptv-banner is-danger' }, [
 			_('WAN idle multicast drop (CLS slot 111) is active and will drop incoming IPTV streams. Re-apply IPTV settings below or disable it in:'),
 			' ',
-			E('a', { href: L.url('admin', 'network', 'rtl9617c-qos-v2', 'offload') }, _('Network → Hardware Offload'))
+			E('a', { href: L.url('admin', 'network', 'rtl9617c_offload') }, _('Network → Hardware Offload'))
 		]));
 	}
 
@@ -853,7 +853,7 @@ return view.extend({
 						bridges.length ? bridgeForm : ui.note(_('No native device-type bridges found yet. Edit legacy interface bridge configs in Interfaces.'))),
 					E('div', { class: 'tyf-actions' }, [
 						ui.link(_('Network Interfaces'), 'admin/network/network'),
-						ui.link(_('Hardware Offload Settings'), 'admin/network/rtl9617c-qos-v2/offload')
+						ui.link(_('Hardware Offload Settings'), 'admin/network/rtl9617c_offload')
 					])
 				])
 			);
