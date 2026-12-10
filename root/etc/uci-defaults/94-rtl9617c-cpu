@@ -1,8 +1,32 @@
 #!/bin/sh
 # SPDX-License-Identifier: GPL-2.0-only
+# Board-specific CPU policy defaults: the single source of truth for the
+# recommended fixed frequency. init.d and LuCI only consume these values,
+# so no frequency number is duplicated across shell/ucode/JavaScript.
+board=$(cat /tmp/sysinfo/board_name 2>/dev/null)
+case "$board" in
+	tianyi,tyfca1*)
+		# RTL9607DM: CPLL VCO steps above 1000 MHz are unstable on this SoC.
+		# 900 MHz keeps margin while staying close to the validated ceiling.
+		recommended=900000
+		;;
+	*)
+		recommended=1000000
+		;;
+esac
+
+# Also emit the stable recommendation on upgrades where system.cpu already
+# exists from an older image. Kept in its own section so the LuCI form for
+# system.cpu never rewrites it.
+if [ -z "$(uci -q get system.cpu_defaults.frequency)" ]; then
+	uci -q set system.cpu_defaults=cpu_defaults
+	uci -q set system.cpu_defaults.frequency="$recommended"
+	uci -q commit system
+fi
+
 uci -q get system.cpu >/dev/null && exit 0
 
 uci -q set system.cpu=cpu
 uci -q set system.cpu.governor='userspace'
-uci -q set system.cpu.frequency='1000000'
+uci -q set system.cpu.frequency="$recommended"
 uci -q commit system

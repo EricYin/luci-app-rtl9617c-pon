@@ -1433,12 +1433,16 @@ function vendor_from_serial(sn) {
 
 function factory_identity_info(device) {
 	let board = trim(read_text('/tmp/sysinfo/board_name') ?? '');
+	/* Line protocols are a board capability, so they live with the other
+	 * board-profile data here (one source of truth). The LuCI view simply
+	 * renders whatever list the backend reports. */
+	let defaultModes = ['epon-d10g', 'xgpon'];
 	let profiles = [
-		{ prefix: 'tianyi,tyfza1', vendor_id: 'TYZD', oam_model: 'FZA1', equipment_id: 'TYFZA1', hardware_version: 'V1.0.0', software_version: 'V1.0.4', omcc_version: '0x80' },
-		{ prefix: 'tianyi,tyfca1', vendor_id: 'TYZD', oam_model: 'FCA1', equipment_id: 'TYFCA1', hardware_version: 'V1.0.0', software_version: 'V1.0.4', omcc_version: '0x80' },
-		{ prefix: 'youhua,pt1500-h01', vendor_id: 'YHTC', oam_model: '1500', equipment_id: 'PT1500-H01', hardware_version: 'PT1500R_V01', software_version: 'V6.05.1001', omcc_version: '0xb0' },
-		{ prefix: 'youhua,pt1500', vendor_id: 'YHTC', oam_model: '1500', equipment_id: 'PT1500-H10', hardware_version: 'PT1500R_V01', software_version: 'V6.05.1001', omcc_version: '0xb0' },
-		{ prefix: 'youhua,pt1570', vendor_id: 'YHTC', oam_model: '1570', equipment_id: 'PT1570-H10-C', hardware_version: 'V21.13.22', software_version: '3.04.15722U01', omcc_version: '0xb0' }
+		{ prefix: 'tianyi,tyfza1', vendor_id: 'TYZD', oam_model: 'FZA1', equipment_id: 'TYFZA1', hardware_version: 'V1.0.0', software_version: 'V1.0.4', omcc_version: '0x80', modes: defaultModes },
+		{ prefix: 'tianyi,tyfca1', vendor_id: 'TYZD', oam_model: 'FCA1', equipment_id: 'TYFCA1', hardware_version: 'V1.0.0', software_version: 'V1.0.4', omcc_version: '0x80', modes: ['gpon', 'epon'] },
+		{ prefix: 'youhua,pt1500-h01', vendor_id: 'YHTC', oam_model: '1500', equipment_id: 'PT1500-H01', hardware_version: 'PT1500R_V01', software_version: 'V6.05.1001', omcc_version: '0xb0', modes: defaultModes },
+		{ prefix: 'youhua,pt1500', vendor_id: 'YHTC', oam_model: '1500', equipment_id: 'PT1500-H10', hardware_version: 'PT1500R_V01', software_version: 'V6.05.1001', omcc_version: '0xb0', modes: defaultModes },
+		{ prefix: 'youhua,pt1570', vendor_id: 'YHTC', oam_model: '1570', equipment_id: 'PT1570-H10-C', hardware_version: 'V21.13.22', software_version: '3.04.15722U01', omcc_version: '0xb0', modes: defaultModes }
 	];
 	let defaults = {
 		vendor_id: 'OWRT',
@@ -1446,7 +1450,8 @@ function factory_identity_info(device) {
 		equipment_id: 'RTL9617C',
 		hardware_version: 'RTL9617C',
 		software_version: '0.11.0',
-		omcc_version: '0xb0'
+		omcc_version: '0xb0',
+		modes: defaultModes
 	};
 	for (let p in profiles) {
 		if (substr(board, 0, length(p.prefix)) == p.prefix) {
@@ -1456,7 +1461,8 @@ function factory_identity_info(device) {
 				equipment_id: p.equipment_id,
 				hardware_version: p.hardware_version,
 				software_version: p.software_version,
-				omcc_version: p.omcc_version
+				omcc_version: p.omcc_version,
+				modes: p.modes
 			};
 			break;
 		}

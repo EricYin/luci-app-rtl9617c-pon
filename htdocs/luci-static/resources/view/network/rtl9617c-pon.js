@@ -5,7 +5,11 @@
 'require uci';
 'require rtl9617c.status as status';
 
-var supportedModes = ['epon-d10g', 'xgpon'];
+/* Line protocols come from the backend board profile (factory_identity in
+ * status RPC). The view is board-agnostic; this list is only a safe fallback
+ * when the RPC is unavailable. Keep it in sync with defaultModes in
+ * root/usr/share/rpcd/ucode/luci.rtl9617c-pon. */
+var defaultModes = ['epon-d10g', 'xgpon'];
 var eponModes = ['epon', 'epon-d10g', 'epon-bi10g'];
 var ituModes = ['gpon', 'xgpon', 'xgspon'];
 
@@ -95,6 +99,7 @@ return view.extend({
 		var facInfo = (data[1] && data[1].factory_identity) || {};
 		var fac = facInfo.factory || {};
 		var defs = facInfo.defaults || {};
+		var supportedModes = (defs.modes && defs.modes.length) ? defs.modes : defaultModes;
 		var m = new form.Map('pon', _('Line Configuration'), _('Enter only the parameters required by your ISP. Changes take effect after Save & Apply; the optical link may briefly reconnect.'));
 		if (!L.hasViewPermission()) m.readonly = true;
 		var s = m.section(form.NamedSection, 'pon', 'pon');
