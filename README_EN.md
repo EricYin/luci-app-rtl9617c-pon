@@ -75,7 +75,7 @@ src-git rtl9617c https://github.com/crysister/rtl9617c-packages.git
 
 Select `LuCI → Applications → luci-app-rtl9617c-pon` in `make menuconfig` (automatically selects `rtl9617c-pon-control`).
 
-> **Optional LuCI Overview Enhancement**: Run `./feeds/rtl9617c/apply-luci-patches.sh` to display RTL9617C SoC temperature directly on the LuCI Status → Overview page.
+> **Optional LuCI Overview Enhancement**: Select `LuCI → Applications → luci-app-rtl9617c-status-temp` in `make menuconfig` (or install/remove at runtime via `apk`/`opkg`) to override the System Target Platform row on LuCI Status → Overview with live RTL9617C SoC temperature. Zero `feeds/luci` patching, compatible with both OpenWrt and ImmortalWrt.
 
 ---
 
