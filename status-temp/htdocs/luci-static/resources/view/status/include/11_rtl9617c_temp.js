@@ -55,15 +55,35 @@ if (systemInclude && !systemInclude.__rtl9617cPatched &&
 		var table = origRender.call(this, origData);
 
 		if (table && typeof(table.querySelectorAll) === 'function') {
-			var label = _('Target Platform');
+			var tempLabel = _('Temperature');
+			var archLabel = _('Architecture');
+			var targetLabel = _('Target Platform');
 			var rows = table.querySelectorAll('tr, .tr');
+			var targetRow = null;
+			var hasTemp = false;
 
 			for (var i = 0; i < rows.length; i++) {
 				var cells = rows[i].querySelectorAll('td, .td');
-				if (cells.length >= 2 && cells[0].textContent.trim() === label) {
-					cells[1].textContent = 'Realtek/RTL9617C (' + formatTemperature(hardware) + ')';
+				if (cells.length < 2)
+					continue;
+
+				var key = cells[0].textContent.trim();
+				var val = cells[1].textContent || '';
+
+				if (key === tempLabel || ((key === archLabel || key === targetLabel) && /°C/.test(val))) {
+					hasTemp = true;
 					break;
 				}
+				if (key === targetLabel && !targetRow)
+					targetRow = rows[i];
+			}
+
+			if (!hasTemp && targetRow && targetRow.parentNode) {
+				var tempRow = E('tr', { 'class': 'tr' }, [
+					E('td', { 'class': 'td left', 'width': '33%' }, [ tempLabel ]),
+					E('td', { 'class': 'td left' }, [ formatTemperature(hardware) ])
+				]);
+				targetRow.parentNode.insertBefore(tempRow, targetRow);
 			}
 		}
 

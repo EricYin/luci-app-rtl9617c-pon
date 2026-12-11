@@ -4,7 +4,7 @@ LUCI_TITLE:=RTL9617C PON configuration and live status
 LUCI_DEPENDS:=@TARGET_rtl9617c +luci-base +luci-mod-network +luci-mod-status +luci-proto-ppp +luci-proto-ipv6 +rpcd-mod-ucode +ucode-mod-fs +ucode-mod-uci +rtl9617c-pon-control
 LUCI_PKGARCH:=all
 PKG_VERSION:=0.11.0
-PKG_RELEASE:=29
+PKG_RELEASE:=30
 PKG_LICENSE:=GPL-2.0-or-later
 # CSSTidy 1.3 predates CSS variables and responsive grid expressions.
 CONFIG_LUCI_CSSTIDY:=
@@ -15,16 +15,16 @@ define Package/luci-app-rtl9617c-status-temp
   SECTION:=luci
   CATEGORY:=LuCI
   SUBMENU:=3. Applications
-  TITLE:=RTL9617C SoC temperature override for LuCI Status Overview
+  TITLE:=RTL9617C SoC temperature row for LuCI Status Overview
   DEPENDS:=@TARGET_rtl9617c +luci-mod-status +luci-app-rtl9617c-pon
   PKGARCH:=all
 endef
 
 define Package/luci-app-rtl9617c-status-temp/description
-  Optional LuCI Status Overview enhancement that overrides the System Target
-  Platform row at runtime to display live RTL9617C SoC temperature via the
-  luci.rtl9617c-system ubus object. Does not modify or conflict with
-  luci-mod-status files and works on both OpenWrt and ImmortalWrt.
+  Optional LuCI Status Overview enhancement that inserts a Temperature row
+  (aligned with ImmortalWrt mainline) via the luci.rtl9617c-system ubus object
+  when no temperature is already shown by autocore/tempinfo. Does not modify or
+  conflict with luci-mod-status files and works on both OpenWrt and ImmortalWrt.
 endef
 
 define Package/luci-app-rtl9617c-status-temp/install
