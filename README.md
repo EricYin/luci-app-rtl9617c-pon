@@ -79,7 +79,7 @@ src-git rtl9617c https://github.com/crysister/rtl9617c-packages.git
 
 在 `make menuconfig` 中勾选 `LuCI → Applications → luci-app-rtl9617c-pon`（会自动勾选配套的 `rtl9617c-pon-control` 与中文语言包 `luci-i18n-rtl9617c-pon-zh-cn`）。
 
-> **可选增强**：在 `make menuconfig` 中额外勾选 `LuCI → Applications → luci-app-rtl9617c-status-temp`（或运行期 `apk add` / `opkg install` 安装），即可在 LuCI「状态 → 总览」首页显示 RTL9617C SoC 实时温度（对齐 ImmortalWrt 主线样式：若 `autocore` / `tempinfo` 已展示温度则自动去重，否则在「架构」与「目标平台」之间插入「温度」行）；无需修改 `feeds/luci`，OpenWrt 与 ImmortalWrt 通用。
+> **可选增强**：如需在未启用 `autocore` 的环境于 LuCI「状态 → 总览」首页显示 SoC 实时温度，可接入独立小挂件源 [**crysister/rtl9617c-toys**](https://github.com/crysister/rtl9617c-toys) 并选装 `luci-app-rtl9617c-status-temp`（零 `feeds/luci` 补丁，OpenWrt 与 ImmortalWrt 通用）。
 
 ---
 
