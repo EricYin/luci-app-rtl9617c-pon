@@ -22,7 +22,8 @@
   },
   "admin/onu/iptv": {
     "title": "IPTV & Multicast", "order": 50,
-    "action": {"type": "view", "path": "rtl9617c/iptv"}
+    "action": {"type": "view", "path": "rtl9617c/iptv"},
+    "depends": {"fs": {"/usr/share/luci/menu.d/luci-app-rtl9617c-iptv-v2.json": "absent"}}
   },
   "admin/onu/diagnostics": {
     "title": "Diagnostics", "order": 70,
