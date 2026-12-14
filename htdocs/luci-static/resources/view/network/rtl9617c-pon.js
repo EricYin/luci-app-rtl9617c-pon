@@ -35,6 +35,23 @@ function parseOmccVersion(text) {
 	return '0x' + n.toString(16).padStart(2, '0');
 }
 
+function vendorFromSerial(sn) {
+	var s = String(sn || '').trim();
+	if (/^[\x21-\x7e]{4}[0-9a-fA-F]{8}$/.test(s))
+		return s.slice(0, 4);
+	if (/^[0-9a-fA-F]{16}$/.test(s)) {
+		var out = '';
+		for (var i = 0; i < 4; i++) {
+			var b = parseInt(s.slice(i * 2, i * 2 + 2), 16);
+			if (b < 0x21 || b > 0x7e)
+				return '';
+			out += String.fromCharCode(b);
+		}
+		return out;
+	}
+	return '';
+}
+
 function bindFactoryField(opt, key, fac, defs, opts) {
 	opts = opts || {};
 	var facVal = String((fac && fac[key]) || '').trim();
@@ -100,6 +117,8 @@ return view.extend({
 		var fac = facInfo.factory || {};
 		var defs = facInfo.defaults || {};
 		var supportedModes = (defs.modes && defs.modes.length) ? defs.modes : defaultModes;
+		var curMode = uci.get('pon', 'pon', 'mode') || supportedModes[0] || '';
+		var curIsItu = ituModes.indexOf(curMode) !== -1;
 		var m = new form.Map('pon', _('Line Configuration'), _('Enter only the parameters required by your ISP. Changes take effect after Save & Apply; the optical link may briefly reconnect.'));
 		if (!L.hasViewPermission()) m.readonly = true;
 		var s = m.section(form.NamedSection, 'pon', 'pon');
@@ -164,7 +183,7 @@ return view.extend({
 			['serial_number', _('ONU Serial Number (SN)'), 16, false, ituModes],
 			['registration_id', 'Registration ID', 36, true, ['xgpon', 'xgspon']],
 			['ploam_password', _('PLOAM Password'), 10, true, ['gpon']],
-			['vendor_id', _('Vendor ID'), 4, false, eponModes],
+			['vendor_id', _('Vendor ID'), 4, false, eponModes.concat(ituModes)],
 			['oam_model', _('OAM Model ID'), 4, false, eponModes],
 			['equipment_id', _('Equipment ID'), 20, false, eponModes.concat(ituModes)],
 			['hardware_version', _('Hardware Version'), 16, false, eponModes.concat(ituModes)],
@@ -186,7 +205,61 @@ return view.extend({
 					var mode = this.section.formvalue(section, 'mode') || uci.get('pon', section, 'mode');
 					return byteLimit(ituModes.indexOf(mode) !== -1 ? 14 : 16)(section, text);
 				};
-			} else if (field[0] === 'vendor_id' || field[0] === 'oam_model' || field[0] === 'equipment_id') {
+			} else if (field[0] === 'vendor_id') {
+				var curVendorUci = String(uci.get('pon', 'pon', 'vendor_id') || '').trim();
+				var facVendor = String((fac && fac.vendor_id) || '').trim();
+				var activeSn = String(uci.get('pon', 'pon', 'serial_number') || '').trim() ||
+					String((fac && fac.serial_number) || '').trim() ||
+					String((data[1] && data[1].identity && data[1].identity.serial_number) || '').trim();
+				var snVendor = vendorFromSerial(activeSn);
+				var echoedFactory = !curIsItu && !curVendorUci && !!facVendor;
+				if (curIsItu) {
+					o.rmempty = true;
+					o.retain = true;
+					o.cfgvalue = function(section_id) {
+						var uciVal = uci.get('pon', section_id, 'vendor_id');
+						return (uciVal != null && String(uciVal).trim() !== '') ? String(uciVal) : '';
+					};
+					o.placeholder = snVendor
+						? _('Follow SN (%s)').format(snVendor)
+						: _('Leave empty to follow SN');
+					o.description = curVendorUci
+						? (snVendor
+							? _('Custom override (SN prefix: %s). Clear to follow the first 4 bytes of ONU SN for OMCI ONU-G Vendor ID.').format(snVendor)
+							: _('Custom override. Clear to follow the first 4 bytes of ONU SN for OMCI ONU-G Vendor ID.'))
+						: (snVendor
+							? _('Defaults to the first 4 bytes of ONU SN (%s) for OMCI ONU-G Vendor ID. Enter up to 4 bytes to override.').format(snVendor)
+							: _('Defaults to the first 4 bytes of ONU SN for OMCI ONU-G Vendor ID. Enter up to 4 bytes to override.'));
+				} else {
+					bindFactoryField(o, 'vendor_id', fac, defs, {});
+				}
+				o.write = function(section_id, value) {
+					var v = String(value || '').trim();
+					var targetMode = this.section.formvalue(section_id, 'mode') || uci.get('pon', section_id, 'mode');
+					var targetIsItu = ituModes.indexOf(targetMode) !== -1;
+					if (!v) {
+						uci.unset('pon', section_id, 'vendor_id');
+					} else if (targetIsItu) {
+						if (echoedFactory && v === facVendor)
+							uci.unset('pon', section_id, 'vendor_id');
+						else
+							uci.set('pon', section_id, 'vendor_id', v);
+					} else {
+						if (facVendor && v === facVendor)
+							uci.unset('pon', section_id, 'vendor_id');
+						else
+							uci.set('pon', section_id, 'vendor_id', v);
+					}
+				};
+				o.remove = function(section_id) {
+					uci.unset('pon', section_id, 'vendor_id');
+				};
+				var baseVendorValidate = byteLimit(field[2]);
+				o.validate = function(section, text) {
+					if (!curIsItu && facVendor && text === facVendor) return true;
+					return baseVendorValidate(section, text);
+				};
+			} else if (field[0] === 'oam_model' || field[0] === 'equipment_id') {
 				var facStr = bindFactoryField(o, field[0], fac, defs, {});
 				var baseValidate = byteLimit(field[2]);
 				o.validate = function(section, text) {
