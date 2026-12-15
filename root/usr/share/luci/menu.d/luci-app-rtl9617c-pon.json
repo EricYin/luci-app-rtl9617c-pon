@@ -18,7 +18,8 @@
   },
   "admin/onu/internet": {
     "title": "Internet", "order": 40,
-    "action": {"type": "view", "path": "rtl9617c/internet"}
+    "action": {"type": "view", "path": "rtl9617c/internet"},
+    "depends": {"fs": {"/usr/share/luci/menu.d/luci-app-rtl9617c-multiwan.json": "absent"}}
   },
   "admin/onu/iptv": {
     "title": "IPTV & Multicast", "order": 50,
