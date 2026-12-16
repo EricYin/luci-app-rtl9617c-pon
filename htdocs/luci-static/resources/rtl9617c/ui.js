@@ -34,13 +34,51 @@ function fields(text) {
 function paths(data) {
 	return String(data.data_path_raw || '').split('\n').map(fields).filter(function(path) { return path.gem != null; });
 }
+function omciVlanList(text) {
+	var s = String(text || '').trim();
+	if (!s || s === '-') return null;
+	var items = s.split(',').map(function(v) { return v.trim(); }).filter(Boolean);
+	return items.length ? items.join(', ') : null;
+}
+function formatPathVlan(raw, omciVlans) {
+	if (raw == null || raw === '') return _('Not provided');
+	var n = Number(raw);
+	if (n === 65535) {
+		return omciVlans
+			? _('Any / Transparent (OMCI: %s)').format(omciVlans)
+			: _('Any / Transparent');
+	}
+	if (n === 65534) return _('Untagged');
+	if (n === 65533) return _('Any Tagged');
+	return status.value(raw);
+}
+function formatPathAlloc(path) {
+	if (path.multicast === '1' || (Number(path.alloc) === 65535 && Number(path.tcont || 0) === 0))
+		return _('— (Downstream only)');
+	var alloc = Number(path.alloc) === 65535 ? '—' : status.value(path.alloc);
+	return alloc + ' / ' + status.value(path.tcont);
+}
+function formatPathEncryption(path) {
+	if (path.multicast === '1') return _('N/A (Downstream only)');
+	return path.upstream_aes == null ? _('Not provided') : path.upstream_aes === '1' ? _('Enabled') : _('Disabled');
+}
 function services(data, multicastOnly) {
 	var available = paths(data).filter(function(path) { return !multicastOnly || path.multicast === '1'; });
+	var omci = status.omciLive(data) ? (data.omci || {}) : {};
+	var mcastVlans = omciVlanList(omci.multicast_vlans);
+	var unicastVlans = omciVlanList(omci.vlans);
+	var igmpVlans = omciVlanList(omci.igmp_vlans);
 	return available.length ? grid(available.map(function(path) {
-		return status.card('GEM ' + path.gem, status.badge(path.multicast === '1' ? _('Multicast') : _('Unicast')), status.rows([
-			['VLAN', status.value(path.vlan)], ['Alloc-ID / T-CONT', status.value(path.alloc) + ' / ' + status.value(path.tcont)],
-			[_('Queue'), status.value(path.queue)], [_('Upstream AES'), path.upstream_aes == null ? _('Not provided') : path.upstream_aes === '1' ? _('Enabled') : _('Disabled')]
-		]));
+		var isMcast = path.multicast === '1';
+		var rows = [
+			['VLAN', formatPathVlan(path.vlan, isMcast ? mcastVlans : unicastVlans)],
+			['Alloc-ID / T-CONT', formatPathAlloc(path)],
+			[_('Queue'), status.value(path.queue)],
+			[_('Upstream AES'), formatPathEncryption(path)]
+		];
+		if (isMcast && igmpVlans)
+			rows.push([_('IGMP Upstream VLAN'), igmpVlans]);
+		return status.card('GEM ' + path.gem, status.badge(isMcast ? _('Multicast') : _('Unicast')), status.rows(rows));
 	})) : note(multicastOnly ? _('No OMCI multicast channels obtained yet. This does not mean IPTV is unavailable on the line; check EPON services and local VLANs in Interfaces.') : _('No OMCI GEM service channels to display yet. EPON uses LLIDs instead of GEM.'));
 }
 function oltVendorName(omci) {
@@ -79,7 +117,9 @@ function authentication(data) {
 		var mac = data.mac || {}, activation = data.activation || {}, path = data.data_path || {};
 		var live = status.omciLive(data), omci = live ? data.omci : {};
 		var auth = omci.auth == null ? _('Not provided') : +omci.auth === 1 ? _('Authenticated') : +omci.auth > 1 ? _('Authentication Failed (code %s)').format(omci.auth) : _('No LOID auth result received');
-		return E('div', {}, [status.rows([
+		var mcastVlans = omciVlanList(omci.multicast_vlans);
+		var igmpVlans = omciVlanList(omci.igmp_vlans);
+		var items = [
 			[_('Activation State'), status.value(mac.activation)], ['ONU-ID', status.value(mode === 'gpon' ? mac.onu_id : activation.omcc_onu_id)],
 			[_('OMCI Status'), status.badge(live ? _('Valid') : _('Unavailable'), live ? 'good' : 'danger')],
 			[_('OLT LOID Auth'), auth],
@@ -88,7 +128,10 @@ function authentication(data) {
 			[_('OLT Version'), status.value(omci.olt_version && omci.olt_version !== '-' ? String(omci.olt_version).replace(/_/g, ' ') : _('Not reported'))],
 			[_('Service Paths'), status.value(path.paths)], [_('OMCI RX / TX'), status.value(omci.rx) + ' / ' + status.value(omci.tx)],
 			[_('OMCI Error Code'), status.value(omci.error)], [_('Service Error Code'), status.value(path.error)]
-		]), note(_('O5 means the optical link is activated; service usability still depends on OLT provisioning and WAN configuration.'))]);
+		];
+		if (mcastVlans) items.push([_('OMCI Multicast VLANs'), mcastVlans]);
+		if (igmpVlans) items.push([_('IGMP Upstream VLAN'), igmpVlans]);
+		return E('div', {}, [status.rows(items), note(_('O5 means the optical link is activated; service usability still depends on OLT provisioning and WAN configuration.'))]);
 	}
 	var labels = { waiting: _('Awaiting Auth'), challenge: _('Authenticating'), accepted: _('OLT Authenticated'), rejected: _('Auth Rejected') };
 	return (data.oam_ports || []).length ? E('div', {}, [E('div', { class: 'tyf-sessions' }, data.oam_ports.map(function(port) {
