@@ -38,7 +38,7 @@ return view.extend({
 				]),
 				status.card(_('Registration & Authentication'), null, ui.authentication(pon)),
 				status.offloadCard(pon, firewallFlag('flow_offloading'), firewallFlag('flow_offloading_hw'), wifiList),
-				status.card(_('Service Networks'), null, [ui.networks(data), ui.link(_('Manage Internet'), pon.multiwan_installed ? 'admin/onu/multiwan/services' : 'admin/onu/internet')]),
+				status.card(_('Service Networks'), null, [ui.networks(data), ui.link(_('Manage Internet'), pon.multiwan_installed ? 'admin/network/rtl9617c_multiwan/services' : 'admin/onu/internet')]),
 				ui.mtuSummary(data),
 				hasWifi ? status.card(_('Wireless Networks'), wifiHw && wifiHw.wfo_active ? status.badge(_('Dual-PE WFO'), 'good') : wifiHw && wifiHw.present ? status.badge(_('Wireless Model'), 'good') : null, [
 					wifiHw && wifiHw.present ? ui.note(wifiHw.wfo_active
