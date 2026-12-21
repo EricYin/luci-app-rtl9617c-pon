@@ -1436,7 +1436,7 @@ function factory_identity_info(device) {
 	/* Line protocols are a board capability, so they live with the other
 	 * board-profile data here (one source of truth). The LuCI view simply
 	 * renders whatever list the backend reports. */
-	let defaultModes = ['epon-d10g', 'xgpon'];
+	let defaultModes = ['epon-d10g', 'xgpon', 'xgspon'];
 	let profiles = [
 		{ prefix: 'tianyi,tyfza1', vendor_id: 'TYZD', oam_model: 'FZA1', equipment_id: 'TYFZA1', hardware_version: 'V1.0.0', software_version: 'V1.0.4', omcc_version: '0x80', modes: defaultModes },
 		{ prefix: 'tianyi,tyfca1', vendor_id: 'TYZD', oam_model: 'FCA1', equipment_id: 'TYFCA1', hardware_version: 'V1.0.0', software_version: 'V1.0.4', omcc_version: '0x80', modes: ['gpon', 'epon'] },
