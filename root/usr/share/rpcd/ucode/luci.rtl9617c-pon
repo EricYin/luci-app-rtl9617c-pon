@@ -1431,12 +1431,14 @@ function vendor_from_serial(sn) {
 	return '';
 }
 
-function factory_identity_info(device) {
+function factory_identity_info(device, bosa) {
 	let board = trim(read_text('/tmp/sysinfo/board_name') ?? '');
-	/* Line protocols are a board capability, so they live with the other
-	 * board-profile data here (one source of truth). The LuCI view simply
-	 * renders whatever list the backend reports. */
-	let defaultModes = ['epon-d10g', 'xgpon', 'xgspon'];
+	/* Line protocols are gated by optical front-end capability (board profile
+	 * plus live BOSA IC detection). Asymmetric 10G/2.5G boards expose
+	 * ['epon-d10g', 'xgpon']; 10G/10G symmetric BOSA ICs (Semtech GN28L96)
+	 * unlock 'epon-bi10g' and 'xgspon', while 2.5G BOSA ICs (GN25L95/98)
+	 * stay restricted to ['gpon', 'epon']. */
+	let defaultModes = ['epon-d10g', 'xgpon'];
 	let profiles = [
 		{ prefix: 'tianyi,tyfza1', vendor_id: 'TYZD', oam_model: 'FZA1', equipment_id: 'TYFZA1', hardware_version: 'V1.0.0', software_version: 'V1.0.4', omcc_version: '0x80', modes: defaultModes },
 		{ prefix: 'tianyi,tyfca1', vendor_id: 'TYZD', oam_model: 'FCA1', equipment_id: 'TYFCA1', hardware_version: 'V1.0.0', software_version: 'V1.0.4', omcc_version: '0x80', modes: ['gpon', 'epon'] },
@@ -1467,6 +1469,30 @@ function factory_identity_info(device) {
 			break;
 		}
 	}
+	let bosaModel = bosa ? bosa.model : null;
+	if (bosaModel == 'GN25L95' || bosaModel == 'GN25L98') {
+		defaults.modes = ['gpon', 'epon'];
+	} else if (bosaModel == 'GN28L96') {
+		let modes = [];
+		let seen = {};
+		for (let m in defaults.modes) {
+			if (!seen[m]) {
+				push(modes, m);
+				seen[m] = true;
+			}
+			if (m == 'epon-d10g' && !seen['epon-bi10g']) {
+				push(modes, 'epon-bi10g');
+				seen['epon-bi10g'] = true;
+			}
+			if (m == 'xgpon' && !seen['xgspon']) {
+				push(modes, 'xgspon');
+				seen['xgspon'] = true;
+			}
+		}
+		if (!seen['epon-bi10g']) push(modes, 'epon-bi10g');
+		if (!seen['xgspon']) push(modes, 'xgspon');
+		defaults.modes = modes;
+	}
 	let serial = trim(read_text(device + 'factory_serial_number') ?? '');
 	let vendor = trim(read_text(device + 'factory_vendor_id') ?? '');
 	if (vendor == '' && serial != '')
@@ -1493,6 +1519,7 @@ const methods = {
 		call: function() {
 			const device = '/sys/bus/platform/devices/4f5500000.pon/';
 			const data_path = readfile(device + 'data_path');
+			const bosa = parse_fields(readfile(device + 'bosa'));
 			const links = link_details();
 			const ports = network_ports(links);
 			const wifi_info = wireless_summary();
@@ -1503,7 +1530,7 @@ const methods = {
 					onu_mac: read_text(device + 'onu_mac'),
 					serial_number: read_text(device + 'active_serial_number')
 				},
-				factory_identity: factory_identity_info(device),
+				factory_identity: factory_identity_info(device, bosa),
 				service: parse_fields(readfile('/var/run/pon-service')),
 				activation: parse_fields(readfile(device + 'activation')),
 				data_path: parse_fields(data_path == null ? null : split(data_path, '\n')[0]),
@@ -1511,7 +1538,7 @@ const methods = {
 				omci: omci_status(),
 				state: parse_fields(readfile(device + 'state')),
 				serdes: parse_fields(readfile(device + 'serdes')),
-				bosa: parse_fields(readfile(device + 'bosa')),
+				bosa: bosa,
 				mac: parse_fields(readfile(device + 'mac')),
 				mpcp: parse_fields(readfile(device + 'mpcp')),
 				traffic: parse_fields(readfile(device + 'traffic')),

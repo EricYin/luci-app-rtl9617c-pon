@@ -9,7 +9,7 @@
  * status RPC). The view is board-agnostic; this list is only a safe fallback
  * when the RPC is unavailable. Keep it in sync with defaultModes in
  * root/usr/share/rpcd/ucode/luci.rtl9617c-pon. */
-var defaultModes = ['epon-d10g', 'xgpon', 'xgspon'];
+var defaultModes = ['epon-d10g', 'xgpon'];
 var eponModes = ['epon', 'epon-d10g', 'epon-bi10g'];
 var ituModes = ['gpon', 'xgpon', 'xgspon'];
 
