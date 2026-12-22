@@ -549,7 +549,7 @@ function offloadDiagram(data, software, hardware, fe, rates, ctx) {
 					]),
 					E('div', { class: 'tyf-fe-soc ' + feStateCls }, [
 						E('div', { class: 'tyf-fe-soc-head' }, [
-							E('span', { class: 'tyf-fe-soc-title' }, _('RTL9617C Hardware Offload Engine Data Path')),
+							E('span', { class: 'tyf-fe-soc-title' }, _('%s Hardware Offload Engine Data Path').format((data && data.soc && data.soc.machine) || 'RTL9617C')),
 							E('span', { class: 'tyf-fe-core-chip' }, hwReady ? _('CPU Bypass') : _('Bypassed'))
 						]),
 						E('div', { class: 'tyf-fe-core-row' }, [

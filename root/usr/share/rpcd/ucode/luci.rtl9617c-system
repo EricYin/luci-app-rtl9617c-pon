@@ -2,7 +2,7 @@
 'use strict';
 import { readfile, glob } from 'fs';
 import { cursor } from 'uci';
-import { read_int, read_entropy } from 'rtl9617c.hw';
+import { read_int, read_entropy, read_soc_info, read_cpu_topology } from 'rtl9617c.hw';
 
 function read_time_in_state(policy) {
 	let raw = readfile(policy + 'stats/time_in_state');
@@ -57,9 +57,14 @@ return {
 				let available = readfile(policy + 'scaling_available_frequencies');
 				let avail_gov = readfile(policy + 'scaling_available_governors');
 				let governor = readfile(policy + 'scaling_governor');
+				let topo = read_cpu_topology();
 				return {
+					soc: read_soc_info(),
 					temperature_mC: temperature,
 					cpu: {
+						cores: topo.cores,
+						arch: topo.arch,
+						shared_clock: topo.shared_clock,
 						available_khz: available == null || !match(trim(available), /^[0-9]+(\s+[0-9]+)*$/) ? [] :
 							map(split(trim(available), /\s+/), (value) => +value),
 						available_governors: avail_gov == null || trim(avail_gov) == '' ? [] :

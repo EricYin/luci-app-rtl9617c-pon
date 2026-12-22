@@ -7,10 +7,14 @@ return view.extend({
 	load: function() { return ui.snapshot(); },
 	render: function(initial) {
 		return ui.page(_('Hardware Identity'), _('Reads the active hardware identity without writing to factory partitions or exporting credentials.'), initial, ui.snapshot, function(data) {
-			var pon = data.pon || {}, identity = pon.identity || {}, bosa = pon.bosa || {};
+			var pon = data.pon || {}, identity = pon.identity || {}, bosa = pon.bosa || {}, soc = pon.soc || {};
+			var socStr = soc.machine
+				? (soc.machine + (soc.family ? (' (' + soc.family + (soc.revision ? (' Rev ' + soc.revision) : '') + ')') : ''))
+				: _('Not provided');
 			return E('div', {}, [data.pon ? null : E('p', { class: 'alert-message warning' }, _('Failed to read PON identity.')), ui.grid([
 				status.card(_('Device Info'), null, status.rows([
 					[_('Model'), data.board.model || _('Not provided')],
+					[_('SoC'), socStr],
 					[_('System'), data.board.system || _('Not provided')],
 					[_('Hardware Form'), (pon.wireless && pon.wireless.present)
 						? (_('Wireless ONU Router') + ' (' + ((pon.wireless.phys || []).map(function(p) {

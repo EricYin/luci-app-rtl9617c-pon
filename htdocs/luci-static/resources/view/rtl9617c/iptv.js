@@ -196,6 +196,7 @@ return view.extend({
 			l3_query_interval: iptvInit.l3_query_interval != null ? String(iptvInit.l3_query_interval) : ''
 		};
 
+		var socName = (ponInitial && ponInitial.soc && ponInitial.soc.machine) || 'RTL9617C';
 		var availPorts = (iptvInit.available_lan_ports && iptvInit.available_lan_ports.length)
 			? iptvInit.available_lan_ports
 			: ['lan1', 'lan2', 'lan3', 'lan4'];
@@ -410,7 +411,7 @@ return view.extend({
 					id: 'l3_proxy',
 					title: _('LAN Fusion (L3 Proxy)'),
 					badge: 'L3 HW',
-					desc: _('Use omcproxy + RTL9617C L3 multicast hardware offload so all LAN devices play multicast without VLAN (~0% CPU).')
+					desc: _('Use omcproxy + %s L3 multicast hardware offload so all LAN devices play multicast without VLAN (~0% CPU).').format(socName)
 				}
 			];
 
@@ -730,7 +731,7 @@ return view.extend({
 							}
 						}),
 						E('span', {}, [
-							E('strong', {}, _('Enable RTL9617C Hardware Multicast Replication (mcast_hw)')),
+							E('strong', {}, _('Enable %s Hardware Multicast Replication (mcast_hw)').format(socName)),
 							E('br'),
 							E('span', { class: 'tyf-iptv-hint' },
 								_('Offloads multicast video streams to L3FE Hash + NI_HV_MCE (~0% CPU) and automatically disables QoS v2 WAN idle multicast drop.'))
@@ -838,7 +839,7 @@ return view.extend({
 		return m.render().then(function(bridgeForm) {
 			return ui.page(
 				_('IPTV & Multicast'),
-				_('Configure IPTV VLAN passthrough, dedicated set-top box ports, single-line multiplexing, or L3 multicast proxy with RTL9617C hardware MCE offload.'),
+				_('Configure IPTV VLAN passthrough, dedicated set-top box ports, single-line multiplexing, or L3 multicast proxy with %s hardware MCE offload.').format(socName),
 				ponInitial,
 				status.callStatus,
 				function(next) {

@@ -2,7 +2,7 @@
 'use strict';
 import { readfile, writefile, readlink, popen, access, glob } from 'fs';
 import { cursor } from 'uci';
-import { read_text, read_int, parse_fields, read_entropy } from 'rtl9617c.hw';
+import { read_text, read_int, parse_fields, read_entropy, read_soc_info } from 'rtl9617c.hw';
 
 const PROTO_MAP = {
 	'1': 'icmp',
@@ -1564,6 +1564,7 @@ const methods = {
 				wireless: wifi_info,
 				pe: pe_info,
 				mcast: mcast_summary(),
+				soc: read_soc_info(),
 				multiwan_installed: !!access('/usr/share/luci/menu.d/luci-app-rtl9617c-multiwan.json', 'r'),
 				uptime_ms: uptime_ms(),
 				queried_at: time()

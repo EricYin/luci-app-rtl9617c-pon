@@ -305,7 +305,7 @@ function networks(data) {
 }
 function page(title, description, initial, read, render, form) {
 	var last = initial == null ? null : new Date(), pending;
-	var eyebrow = E('p', { class: 'tyf-eyebrow' }, 'PT1500 / ONU');
+	var eyebrow = E('p', { class: 'tyf-eyebrow' }, 'ONU');
 	board().then(function(info) {
 		if (info && info.model)
 			eyebrow.textContent = info.model + ' / ONU';

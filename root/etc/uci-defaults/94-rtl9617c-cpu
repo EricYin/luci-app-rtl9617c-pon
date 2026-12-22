@@ -6,9 +6,8 @@
 board=$(cat /tmp/sysinfo/board_name 2>/dev/null)
 case "$board" in
 	tianyi,tyfca1*)
-		# RTL9607DM: CPLL VCO steps above 1000 MHz are unstable on this SoC.
-		# 900 MHz keeps margin while staying close to the validated ceiling.
-		recommended=900000
+		# RTL9607DM: aligned with 93-rtl9617c-cpu-default (700 MHz validated default).
+		recommended=700000
 		;;
 	*)
 		recommended=1000000

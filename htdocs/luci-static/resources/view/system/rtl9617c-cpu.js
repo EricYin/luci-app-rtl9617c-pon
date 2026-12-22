@@ -118,6 +118,16 @@ function frequency(value) {
 	return value == null ? _('Not provided') : (value / 1000) + ' MHz';
 }
 
+function coreTier(cores) {
+	switch (Number(cores)) {
+	case 1: return _('Single-core');
+	case 2: return _('Dual-core');
+	case 4: return _('Quad-core');
+	case 8: return _('Octa-core');
+	default: return cores > 0 ? _('%d-core').format(Number(cores)) : '';
+	}
+}
+
 function setBadge(el, text, tone) {
 	el.className = 'rc-badge' + (tone ? ' rc-' + tone : '');
 	el.textContent = text;
@@ -142,6 +152,14 @@ return view.extend({
 		ensureCss();
 		var state = data[1] || {};
 		var cpu = state.cpu || {};
+		var soc = state.soc || {};
+		var socName = soc.machine || 'RTL9617C';
+		var cpuCores = Number(cpu.cores) || 0;
+		var cpuArch = cpu.arch || 'Cortex-A55';
+		var coreLabel = coreTier(cpuCores);
+		var domainText = coreLabel
+			? _('%s %s shared clock domain').format(coreLabel, cpuArch)
+			: _('%s shared clock domain').format(cpuArch);
 		var availKhz = cpu.available_khz || [];
 		var availGovs = (cpu.available_governors && cpu.available_governors.length)
 			? cpu.available_governors : (cpu.governor ? [cpu.governor] : ['userspace']);
@@ -174,7 +192,7 @@ return view.extend({
 		var oppStripEl = oppPills.length
 			? E('div', { class: 'rc-opp-strip' }, oppPills.map(function(p) { return p.el; }))
 			: null;
-		var freqNoteEl = E('p', { class: 'rc-note' }, [_('Quad-core Cortex-A55 shared clock domain')]);
+		var freqNoteEl = E('p', { class: 'rc-note' }, [domainText]);
 		var heroCard = makeCard(_('Live CPU Frequency'), heroBadge, [
 			E('div', { class: 'rc-freq-row' }, [
 				E('div', { class: 'rc-freq-main' }, [freqValEl, freqCapEl]),
@@ -242,13 +260,13 @@ return view.extend({
 			if (gov === 'userspace') {
 				setBadge(heroBadge, _('Fixed · userspace'), 'good');
 				heroCard.setAttribute('data-tone', '');
-				freqNoteEl.textContent = _('Current manual frequency: %s · Quad-core Cortex-A55 shared clock domain.').format(frequency(nc.setspeed_khz != null ? nc.setspeed_khz : nc.current_khz));
+				freqNoteEl.textContent = _('Current manual frequency: %s · %s.').format(frequency(nc.setspeed_khz != null ? nc.setspeed_khz : nc.current_khz), domainText);
 			} else if (gov) {
 				setBadge(heroBadge, (isDyn ? _('Dynamic · %s') : _('Governor · %s')).format(gov), 'good');
 				heroCard.setAttribute('data-tone', isDyn ? 'good' : '');
 				freqNoteEl.textContent = (nc.min_khz != null && nc.max_khz != null)
-					? _('Active range: %s ~ %s · Quad-core Cortex-A55 shared clock domain.').format(frequency(nc.min_khz), frequency(nc.max_khz))
-					: _('Quad-core Cortex-A55 shared clock domain.');
+					? _('Active range: %s ~ %s · %s.').format(frequency(nc.min_khz), frequency(nc.max_khz), domainText)
+					: (domainText + '.');
 			} else {
 				setBadge(heroBadge, _('Driver Not Ready'), 'muted');
 				heroCard.setAttribute('data-tone', 'warn');
@@ -459,14 +477,20 @@ return view.extend({
 			[E('ul', { class: 'rc-note', style: 'margin:0;padding-left:18px;line-height:1.8' }, [
 				E('li', {}, [_('"Fixed Frequency (userspace)" locks all cores at the board-recommended %s for stable operation.').format(frequency(recommendedKhz))]),
 				E('li', {}, [_('"Dynamic (schedutil)" scales frequency by live load; "Performance (performance)" locks at this board\'s hardware maximum (%s).').format(frequency(maxOppKhz))]),
-				E('li', {}, [_('All four Cortex-A55 cores share a single clock domain; the live frequency bar and OPP strip below update every 2 seconds.')])
+				E('li', {}, [cpuCores > 0
+					? _('All %d %s cores share a single clock domain; the live frequency bar and OPP strip below update every 2 seconds.').format(cpuCores, cpuArch)
+					: _('All %s cores share a single clock domain; the live frequency bar and OPP strip below update every 2 seconds.').format(cpuArch)])
 			])]);
+
+		var eyebrowText = coreLabel
+			? _('%s · PROCESSOR FREQUENCY & THERMAL · %s %s SHARED CLOCK').format(socName, coreLabel.toUpperCase(), cpuArch.toUpperCase())
+			: _('%s · PROCESSOR FREQUENCY & THERMAL · %s SHARED CLOCK').format(socName, cpuArch.toUpperCase());
 
 		return m.render().then(function(formNode) {
 			return E('div', { class: 'rtlcpu' }, [
 				E('div', { class: 'rc-header' }, [
 					E('div', {}, [
-						E('p', { class: 'rc-eyebrow' }, [_('PROCESSOR FREQUENCY & THERMAL · QUAD-CORE CORTEX-A55 SHARED CLOCK')]),
+						E('p', { class: 'rc-eyebrow' }, [eyebrowText]),
 						E('h2', {}, [_('CPU Frequency & Dynamic Scaling')]),
 						E('p', { class: 'rc-note' }, [_('Monitor live CPU frequency, temperature, and hardware OPP steps; adjust settings below and click "Save & Apply" to take effect immediately.')])
 					]),

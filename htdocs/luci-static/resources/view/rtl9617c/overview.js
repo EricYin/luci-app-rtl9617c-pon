@@ -54,7 +54,7 @@ return view.extend({
 				})), ui.link(_('Manage Wi-Fi 6'), 'admin/network/wireless')]) : null,
 				ui.fold(_('Physical Ports & Cumulative Traffic'), 'ports', ui.ports(pon)),
 				ui.fold(_('OLT-Provisioned GEM Service Channels'), 'paths', ui.services(pon)),
-				ui.note((data.board.model || 'PT1500') + ' · ' + ((data.board.release || {}).description || _('Firmware info not provided')))
+				ui.note((data.board.model || (pon.soc && pon.soc.machine) || 'ONU') + ' · ' + ((data.board.release || {}).description || _('Firmware info not provided')))
 			]);
 		});
 	},
