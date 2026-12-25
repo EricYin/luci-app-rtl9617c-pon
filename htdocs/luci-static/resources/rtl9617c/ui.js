@@ -115,8 +115,15 @@ function authentication(data) {
 	if (!status.modes[mode]) return note(_('Line protocol not ready; authentication status unavailable.'));
 	if (['gpon', 'xgpon', 'xgspon'].indexOf(mode) !== -1) {
 		var mac = data.mac || {}, activation = data.activation || {}, path = data.data_path || {};
-		var live = status.omciLive(data), omci = live ? data.omci : {};
-		var auth = omci.auth == null ? _('Not provided') : +omci.auth === 1 ? _('Authenticated') : +omci.auth > 1 ? _('Authentication Failed (code %s)').format(omci.auth) : _('No LOID auth result received');
+		var rawOmci = data.omci || {};
+		var live = status.omciLive(data), omci = live ? rawOmci : {};
+		var lastFail = (!live || !+omci.auth) && rawOmci.live && !(mac.activation === 'O5' && status.flag(path.configured))
+			? status.omciAuthFailureText(rawOmci.last_auth) : null;
+		var auth = lastFail ? _('Last Auth Failed: %s').format(lastFail)
+			: omci.auth == null ? _('Not provided')
+			: +omci.auth === 1 ? _('Authenticated')
+			: +omci.auth > 1 ? _('Authentication Failed: %s').format(status.omciAuthFailureText(omci.auth))
+			: _('No LOID auth result received');
 		var mcastVlans = omciVlanList(omci.multicast_vlans);
 		var igmpVlans = omciVlanList(omci.igmp_vlans);
 		var items = [

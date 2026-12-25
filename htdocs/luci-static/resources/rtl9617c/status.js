@@ -61,6 +61,17 @@ function omciLive(data) {
 	var omci = data.omci, path = data.data_path || {};
 	return !!(omci && omci.live && (omci.session == null || path.session == null || String(omci.session) === String(path.session)));
 }
+function omciAuthFailureText(code) {
+	var n = Number(code || 0);
+	if (!isFinite(n) || n <= 1) return null;
+	var hex = '0x' + n.toString(16).padStart(2, '0');
+	var reasons = {
+		2: _('LOID does not exist'),
+		3: _('Incorrect LOID password'),
+		4: _('LOID conflict')
+	};
+	return reasons[n] ? reasons[n] + ' (' + hex + ')' : _('Failure code %s').format(hex);
+}
 function ponState(data) {
 	data = data || {};
 	var serdes = data.serdes || {}, mac = data.mac || {}, mpcp = data.mpcp || {};
@@ -88,12 +99,14 @@ function ponState(data) {
 		if (!omciLive(data))
 			return { text: _('OMCI Unavailable'), tone: 'danger', help: _('Unable to read the latest state from a live control process; historical data remains in Diagnostics. Check the system log.') };
 		if (+data.omci.auth > 1)
-			return { text: _('Authentication Failed'), tone: 'danger', help: _('OLT returned LOID auth status code: %s. Verify your ISP credentials.').format(data.omci.auth) };
-		return mac.activation === 'O5' && flag(mac.prepared)
-			? flag((data.data_path || {}).configured)
+			return { text: _('Authentication Failed'), tone: 'danger', help: _('OLT rejected LOID authentication: %s. Verify your ISP credentials.').format(omciAuthFailureText(data.omci.auth)) };
+		if (mac.activation === 'O5' && flag(mac.prepared))
+			return flag((data.data_path || {}).configured)
 				? { text: _('Activated · Services Configured'), tone: 'good' }
-				: { text: _('Activated · Awaiting Services'), tone: 'warn' }
-			: { text: _('Awaiting Activation'), tone: 'warn', help: _('Activation state: %s').format(value(mac.activation)) };
+				: { text: _('Activated · Awaiting Services'), tone: 'warn' };
+		if (+data.omci.last_auth > 1)
+			return { text: _('Authentication Failed'), tone: 'danger', help: _('OLT rejected LOID authentication: %s (activation state: %s).').format(omciAuthFailureText(data.omci.last_auth), value(mac.activation)) };
+		return { text: _('Awaiting Activation'), tone: 'warn', help: _('Activation state: %s').format(value(mac.activation)) };
 	}
 	if (!flag(mpcp.enabled) || !/^[0-9a-f]+$/i.test(mpcp.registered || '') || !parseInt(mpcp.registered, 16))
 		return { text: _('Awaiting Registration'), tone: 'warn' };
@@ -931,7 +944,7 @@ function offloadCard(data, software, hardware, wifiList) {
 return baseclass.extend({
 	modes: modes, value: value, flag: flag, badge: badge, rows: rows, card: card,
 	temperature: temperature, voltage: voltage, power: power, opticalRows: opticalRows, bosaName: bosaName,
-	omciLive: omciLive, ponState: ponState, ponCard: ponCard, offloadCard: offloadCard,
+	omciLive: omciLive, omciAuthFailureText: omciAuthFailureText, ponState: ponState, ponCard: ponCard, offloadCard: offloadCard,
 	entropyInfo: entropyInfo, entropyCard: entropyCard,
 	style: function() { return E('link', { rel: 'stylesheet', href: L.resource('rtl9617c/status.css') + '?v=20261208a' }); },
 	callStatus: callStatus
