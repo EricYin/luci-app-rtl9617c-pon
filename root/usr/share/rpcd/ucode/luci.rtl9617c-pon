@@ -595,7 +595,7 @@ function wireless_summary() {
 		hw_detected: length(hw_phys) > 0,
 		board_wlan: length(board_phys) > 0,
 		phy_count: length(phys),
-		wfo_fw_present: !!fs_mod.stat('/lib/firmware/rtl9617c/pe-radio.bin'),
+		wfo_fw_present: (!!fs_mod.stat('/lib/firmware/rtl9617c/pe-radio-rx.bin') && !!fs_mod.stat('/lib/firmware/rtl9617c/pe-radio-tx.bin')) || !!fs_mod.stat('/lib/firmware/rtl9617c/pe-radio.bin'),
 		wfo_active: wfo_phys > 0,
 		wfo_phys: wfo_phys,
 		total_peers: total_peers,
